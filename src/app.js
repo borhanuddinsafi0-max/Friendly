@@ -7,6 +7,7 @@ import { createChatModule } from "./modules/chat.js";
 import { createMediaModule } from "./modules/media.js";
 import { createGamesModule } from "./modules/games.js";
 import { createNotificationsModule } from "./modules/notifications.js";
+import { createContentModule } from "./modules/content.js";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 const root = document.querySelector("#app");
@@ -90,7 +91,7 @@ function authScreen() {
   });
 }
 
-function homeScreen(supabase, feed, follows, profiles, stories, chat, media, games, notifications) {
+function homeScreen(supabase, feed, follows, profiles, stories, chat, media, games, notifications, content) {
   root.innerHTML = `
   <div class="app-shell">
     <header class="app-top"><a class="wordmark" href="/">friendly<span>✦</span></a><div class="top-actions"><button class="round-action" id="search-btn" aria-label="Search">⌕</button><button class="round-action notification" id="notifications-btn" aria-label="Notifications">♡<i></i><span id="notification-count"></span></button><button class="user-chip" id="profile-chip"><span class="avatar">B</span><b>My space</b></button></div></header>
@@ -143,7 +144,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
   document.querySelector("#new-dm-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{const c=await chat.openDirectChat(f.elements.username.value);await openChat(c.id,c.title);f.reset();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#chat-send-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{await chat.sendMessage(activeChatId,f.elements.content.value);f.reset();await refreshChat();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#signout").addEventListener("click", async () => { const { error } = await supabase.auth.signOut(); if (error) showHomeNotice(error.message, true); });
-  document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed));
+  document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed,content));
   document.querySelectorAll("[data-soon]").forEach(button => { if (button.dataset.soon === "Games") button.addEventListener("click", () => openGames()); else if (button.dataset.soon !== "Chat" && button.dataset.soon !== "Profile" && button.dataset.soon !== "Create") button.addEventListener("click", () => showHomeNotice(`${button.dataset.soon} is coming in a later module.`)); });
   const profilePanel = document.querySelector("#profile-panel");
   document.querySelector("#profile-chip").addEventListener("click", async () => { profilePanel.hidden = !profilePanel.hidden; if (!profilePanel.hidden) await loadMyProfile(profiles); });
@@ -191,7 +192,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
   document.querySelector("#post-form").addEventListener("submit", async event => {
     event.preventDefault(); const form = new FormData(event.currentTarget); const button = event.currentTarget.querySelector("button");
     button.disabled = true;
-    try { const file=event.currentTarget.elements.imageFile.files[0]; const imageUrl=file?await media.uploadImage(file,"posts"):""; await feed.createPost({ caption: form.get("caption"), imageUrl }); event.currentTarget.reset(); showHomeNotice("Your post is live! ♡"); await loadPosts(feed); }
+    try { const file=event.currentTarget.elements.imageFile.files[0]; const imageUrl=file?await media.uploadImage(file,"posts"):""; await feed.createPost({ caption: form.get("caption"), imageUrl }); event.currentTarget.reset(); showHomeNotice("Your post is live! ♡"); await loadPosts(feed,content); }
     catch (error) { showHomeNotice(error.message, true); } finally { button.disabled = false; }
   });
   loadPosts(feed);
@@ -199,20 +200,23 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
 function showHomeNotice(message, isError = false) {
   const node = document.querySelector("#home-notice"); if (node) { node.textContent = message; node.dataset.error = String(isError); }
 }
-async function loadPosts(feed) {
+async function loadPosts(feed,content) {
   const target = document.querySelector("#feed"); if (!target) return;
   target.innerHTML = '<div class="loading-card panel">Loading your feed…</div>';
   try {
     const posts = await feed.listPosts();
+    const saved = content ? await content.savedIds(posts.map(p=>p.id)) : new Set();
     target.innerHTML = posts.length ? posts.map(post => `<article class="post panel" data-post="${post.id}">
       <div class="post-author"><div class="avatar">${initials(post.profiles?.username)}</div><div><strong>${escapeHtml(post.profiles?.username || "Friendly member")}</strong><small>${new Date(post.created_at).toLocaleString()}</small></div><button class="more-btn" aria-label="More">•••</button></div>
       ${post.caption ? `<p class="post-caption">${escapeHtml(post.caption)}</p>` : ""}
       ${post.image_url ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Community post" loading="lazy" referrerpolicy="no-referrer">` : ""}
-      <div class="post-actions"><button class="like-btn ${post.liked_by_me ? "liked" : ""}" data-like="${post.id}">${post.liked_by_me ? "♥" : "♡"} <span>${post.liked_by_me ? "Liked" : "Like"}</span></button><span class="post-counts">${post.like_count} likes · ${post.comment_count} comments</span></div>
+      <div class="post-actions"><button class="like-btn ${post.liked_by_me ? "liked" : ""}" data-like="${post.id}">${post.liked_by_me ? "♥" : "♡"} <span>${post.liked_by_me ? "Liked" : "Like"}</span></button><button class="soft-btn save-post ${saved.has(post.id)?"saved":""}" data-save-post="${post.id}">${saved.has(post.id)?"Saved":"Save"}</button><button class="soft-btn" data-report-post="${post.id}">Report</button><span class="post-counts">${post.like_count} likes · ${post.comment_count} comments</span></div>
       <section class="comments-area"><div class="comment-list" id="comments-${post.id}"><small>Loading comments…</small></div>
       <form class="comment-form" data-comment-form="${post.id}"><input name="body" maxlength="800" required placeholder="Write a kind comment…"><button type="submit" aria-label="Send comment">➤</button></form></section>
     </article>`).join("") : '<div class="panel empty"><div class="empty-heart">♡</div><h3>Your feed is waiting for its first moment</h3><p>Share something lovely with the community.</p></div>';
 
+    target.querySelectorAll("[data-save-post]").forEach(button=>button.addEventListener("click",async()=>{button.disabled=true;try{await content.toggleSaved(button.dataset.savePost);await loadPosts(feed,content);}catch(error){showHomeNotice(error.message,true);button.disabled=false;}}));
+    target.querySelectorAll("[data-report-post]").forEach(button=>button.addEventListener("click",async()=>{if(!window.confirm("Report this post to Friendly moderators?"))return;button.disabled=true;try{await content.reportPost(button.dataset.reportPost);showHomeNotice("Report sent. Thank you for helping keep Friendly safe.");}catch(error){showHomeNotice(error.message,true);}finally{button.disabled=false;}}));
     target.querySelectorAll("[data-like]").forEach(button => button.addEventListener("click", async () => {
       button.disabled = true;
       try { await feed.toggleLike(button.dataset.like); await loadPosts(feed); }
@@ -248,7 +252,8 @@ async function loadMyProfile(profiles) {\n  const summary=document.querySelector
   const media = createMediaModule(supabase);
   const games = createGamesModule();
   const notifications = createNotificationsModule(supabase);
-  const render = async session => session ? homeScreen(supabase, feed, follows, profiles, stories, chat, media, games, notifications) : authScreen();
+  const content = createContentModule(supabase);
+  const render = async session => session ? homeScreen(supabase, feed, follows, profiles, stories, chat, media, games, notifications, content) : authScreen();
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) { authScreen(); notice(error.message, true); return; }
   await render(session);
