@@ -4,6 +4,9 @@ import { createFollowModule } from "./modules/follows.js";
 import { createProfileModule } from "./modules/profile.js";
 import { createStoriesModule } from "./modules/stories.js";
 import { createChatModule } from "./modules/chat.js";
+import { createMediaModule } from "./modules/media.js";
+import { createGamesModule } from "./modules/games.js";
+import { createNotificationsModule } from "./modules/notifications.js";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 const root = document.querySelector("#app");
@@ -87,27 +90,29 @@ function authScreen() {
   });
 }
 
-function homeScreen(supabase, feed, follows, profiles, stories, chat) {
+function homeScreen(supabase, feed, follows, profiles, stories, chat, media, games, notifications) {
   root.innerHTML = `
   <div class="app-shell">
-    <header class="app-top"><a class="wordmark" href="/">friendly<span>✦</span></a><div class="top-actions"><button class="round-action" id="search-btn" aria-label="Search">⌕</button><button class="round-action notification" aria-label="Notifications">♡<i></i></button><button class="user-chip" id="profile-chip"><span class="avatar">B</span><b>My space</b></button></div></header>
+    <header class="app-top"><a class="wordmark" href="/">friendly<span>✦</span></a><div class="top-actions"><button class="round-action" id="search-btn" aria-label="Search">⌕</button><button class="round-action notification" id="notifications-btn" aria-label="Notifications">♡<i></i><span id="notification-count"></span></button><button class="user-chip" id="profile-chip"><span class="avatar">B</span><b>My space</b></button></div></header>
     <main class="home-layout">
       <aside class="side-panel"><div class="side-welcome"><div class="side-avatar">f</div><h3>Hello, Friend!</h3><p>Your little corner of the world.</p></div><nav class="side-nav"><button class="selected">⌂ <span>Home</span></button><button data-soon="Chat">▣ <span>Chat</span></button><button data-soon="Stories">◉ <span>Stories</span></button><button data-soon="Games">♧ <span>Games</span></button><button data-soon="Profile">♙ <span>Profile</span></button></nav><button id="signout" class="logout-btn">↪ Sign out</button></aside>
       <section class="feed-column">
         <div class="welcome-banner"><div><p class="eyebrow">A FRESH LITTLE START</p><h1>Good things happen<br>when we connect <span>♡</span></h1><p>Share a moment with your Friendly community.</p></div><div class="banner-heart">♡</div></div>
-        <section id="profile-panel" class="profile-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">YOUR FRIENDLY SPACE</p><h2>My Profile</h2></div><button class="soft-btn" id="close-profile" type="button">Close</button></div><div id="profile-summary" class="profile-summary">Loading profile…</div><form id="profile-form" class="profile-form"><label>Bio <textarea name="bio" maxlength="160" rows="3" placeholder="A little about you…"></textarea></label><label>Avatar photo HTTPS link <input name="avatarUrl" type="url" placeholder="https://… (optional)"></label><button class="primary-btn compact" type="submit">Save Profile</button></form></section>
-        <section id="stories-panel" class="stories-panel panel"><div class="people-heading"><div><p class="eyebrow">24-HOUR MOMENTS</p><h2>Friendly Stories</h2></div><button class="soft-btn" id="refresh-stories" type="button">↻</button></div><form id="story-form" class="story-form"><input name="imageUrl" type="url" required placeholder="Story photo HTTPS link"><input name="caption" maxlength="240" placeholder="Short caption (optional)"><button class="primary-btn compact" type="submit">Add Story</button></form><div id="stories-list" class="stories-list"><p class="people-empty">Loading stories…</p></div></section>
+        <section id="profile-panel" class="profile-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">YOUR FRIENDLY SPACE</p><h2>My Profile</h2></div><button class="soft-btn" id="close-profile" type="button">Close</button></div><div id="profile-summary" class="profile-summary">Loading profile…</div><form id="profile-form" class="profile-form"><label>Bio <textarea name="bio" maxlength="160" rows="3" placeholder="A little about you…"></textarea></label><label>Avatar photo HTTPS link <input name="avatarUrl" type="url" placeholder="https://… (optional)"><input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload profile photo"></label><button class="primary-btn compact" type="submit">Save Profile</button></form></section>
+        <section id="stories-panel" class="stories-panel panel"><div class="people-heading"><div><p class="eyebrow">24-HOUR MOMENTS</p><h2>Friendly Stories</h2></div><button class="soft-btn" id="refresh-stories" type="button">↻</button></div><form id="story-form" class="story-form"><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Choose story photo"><input name="caption" maxlength="240" placeholder="Short caption (optional)"><button class="primary-btn compact" type="submit">Add Story</button></form><div id="stories-list" class="stories-list"><p class="people-empty">Loading stories…</p></div></section>
         <section id="people-panel" class="people-panel panel" hidden>
           <div class="people-heading"><div><p class="eyebrow">MEET YOUR COMMUNITY</p><h2>Find Friendly people</h2></div><button class="soft-btn" id="close-people" type="button">Close</button></div>
           <form id="people-search" class="people-search"><input name="query" minlength="2" maxlength="24" placeholder="Search by username…" autocomplete="off" required><button class="primary-btn compact" type="submit">Search</button></form>
           <div id="people-results" class="people-results"><p class="people-empty">Search for a username to discover people.</p></div>
         </section>
+        <section id="games-panel" class="games-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">PLAY A LITTLE</p><h2>Friendly Games</h2></div><button class="soft-btn" id="close-games" type="button">Close</button></div><div id="games-root"></div></section>
+        <section id="notifications-panel" class="notifications-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">YOUR UPDATES</p><h2>Notifications</h2></div><button class="soft-btn" id="mark-all-read" type="button">Mark all read</button><button class="soft-btn" id="close-notifications" type="button">Close</button></div><div id="notifications-list"></div></section>
         <section id="chat-panel" class="chat-panel panel" hidden>
           <div class="people-heading"><div><p class="eyebrow">SAY HELLO</p><h2>Friendly Chat</h2></div><button class="soft-btn" id="close-chat" type="button">Close</button></div>
           <div class="chat-layout"><aside class="chat-list-column"><button class="chat-room-btn" id="open-public-chat" type="button">♡ Public Community Chat</button><form id="new-dm-form" class="new-dm-form"><input name="username" minlength="3" maxlength="24" placeholder="Start chat · username" required><button class="primary-btn compact" type="submit">Go</button></form><div id="chat-list" class="chat-list"></div></aside>
           <section class="chat-room"><div class="chat-room-heading"><b id="chat-title">Public Community Chat</b><small>Be kind and keep it friendly.</small></div><div id="chat-messages" class="chat-messages"></div><form id="chat-send-form" class="chat-send-form"><input name="content" maxlength="2000" placeholder="Write a message…" required><button class="primary-btn compact" type="submit">Send</button></form><p id="chat-notice" class="notice"></p></section></div>
         </section>
-        <section class="composer panel"><div class="composer-top"><div class="avatar">B</div><div><b>Share a moment</b><small>Something lovely to share?</small></div></div><form id="post-form"><textarea name="caption" maxlength="1200" rows="2" placeholder="What's happening in your world?"></textarea><div class="composer-bottom"><input name="imageUrl" type="url" placeholder="Add one HTTPS photo link (optional)"/><button class="primary-btn compact" type="submit">Share ♡</button></div></form><p id="home-notice" class="notice"></p></section>
+        <section class="composer panel"><div class="composer-top"><div class="avatar">B</div><div><b>Share a moment</b><small>Something lovely to share?</small></div></div><form id="post-form"><textarea name="caption" maxlength="1200" rows="2" placeholder="What's happening in your world?"></textarea><div class="composer-bottom"><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a photo (max 8 MB)"/><button class="primary-btn compact" type="submit">Share ♡</button></div></form><p id="home-notice" class="notice"></p></section>
         <div class="feed-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h2>Latest moments</h2></div><button class="soft-btn" id="refresh">↻ Refresh</button></div>
         <section id="feed" class="feed"><div class="loading-card panel">Loading your feed…</div></section>
       </section>
@@ -116,6 +121,17 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat) {
     <nav class="bottom-nav"><button class="active">⌂<small>Home</small></button><button data-soon="Chat">▣<small>Chat</small></button><button data-soon="Create">＋<small>Create</small></button><button data-soon="Games">♧<small>Games</small></button><button data-soon="Profile">♙<small>Profile</small></button></nav>
   </div>`;
   const chatPanel=document.querySelector("#chat-panel");
+  const gamesPanel=document.querySelector("#games-panel");
+  const gamesRoot=document.querySelector("#games-root");
+  const notificationsPanel=document.querySelector("#notifications-panel");
+  async function openGames(){gamesPanel.hidden=false;games.render(gamesRoot);}
+  document.querySelector("#close-games").addEventListener("click",()=>gamesPanel.hidden=true);
+  document.querySelector("#notifications-btn").addEventListener("click",async()=>{notificationsPanel.hidden=!notificationsPanel.hidden;if(!notificationsPanel.hidden)await loadNotifications();});
+  document.querySelector("#close-notifications").addEventListener("click",()=>notificationsPanel.hidden=true);
+  document.querySelector("#mark-all-read").addEventListener("click",async()=>{try{await notifications.markAllRead();await loadNotifications();}catch(e){showHomeNotice(e.message,true);}});
+  async function loadNotifications(){const box=document.querySelector("#notifications-list");box.innerHTML='<p class="people-empty">Loading…</p>';try{const rows=await notifications.list();box.innerHTML=rows.length?rows.map(n=>`<article class="notification-row ${n.is_read?"read":""}"><b>${escapeHtml(n.actor?.username||"Friendly")}</b> ${escapeHtml(n.body)}<small>${new Date(n.created_at).toLocaleString()}</small></article>`).join(""):'<p class="people-empty">You are all caught up. ♡</p>';await updateNotificationCount();}catch(e){box.textContent=e.message;}}
+  async function updateNotificationCount(){try{const count=await notifications.unreadCount();document.querySelector("#notification-count").textContent=count?String(count):"";}catch{}}
+  void updateNotificationCount();
   let activeChatId="00000000-0000-0000-0000-000000000001";
   let chatSubscription=null;
   const chatNotice=(message,isError=false)=>{const n=document.querySelector("#chat-notice");if(n){n.textContent=message;n.dataset.error=String(isError);}};
@@ -128,12 +144,12 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat) {
   document.querySelector("#chat-send-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{await chat.sendMessage(activeChatId,f.elements.content.value);f.reset();await refreshChat();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#signout").addEventListener("click", async () => { const { error } = await supabase.auth.signOut(); if (error) showHomeNotice(error.message, true); });
   document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed));
-  document.querySelectorAll("[data-soon]").forEach(button => { if (button.dataset.soon !== "Chat") button.addEventListener("click", () => showHomeNotice(`${button.dataset.soon} module is not live yet. It will be added in its own tested step.`)); });
+  document.querySelectorAll("[data-soon]").forEach(button => { if (button.dataset.soon === "Games") button.addEventListener("click", () => openGames()); else if (button.dataset.soon !== "Chat" && button.dataset.soon !== "Profile" && button.dataset.soon !== "Create") button.addEventListener("click", () => showHomeNotice(`${button.dataset.soon} is coming in a later module.`)); });
   const profilePanel = document.querySelector("#profile-panel");
   document.querySelector("#profile-chip").addEventListener("click", async () => { profilePanel.hidden = !profilePanel.hidden; if (!profilePanel.hidden) await loadMyProfile(profiles); });
   document.querySelector("#close-profile").addEventListener("click", () => { profilePanel.hidden = true; });
   document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl:form.elements.avatarUrl.value}); showHomeNotice("Profile saved."); await loadMyProfile(profiles); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
-  document.querySelector("#story-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { await stories.createStory({imageUrl:form.elements.imageUrl.value,caption:form.elements.caption.value}); form.reset(); showHomeNotice("Your story is live for 24 hours."); await loadStories(stories); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
+  document.querySelector("#story-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { const file=form.elements.imageFile.files[0]; const imageUrl=await media.uploadImage(file,"stories"); await stories.createStory({imageUrl,caption:form.elements.caption.value}); form.reset(); showHomeNotice("Your story is live for 24 hours."); await loadStories(stories); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
   document.querySelector("#refresh-stories").addEventListener("click", () => loadStories(stories));
   loadStories(stories);
   const peoplePanel = document.querySelector("#people-panel");
@@ -171,10 +187,11 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat) {
     } catch (error) { results.innerHTML = `<p class="people-empty error">${escapeHtml(error.message)}</p>`; }
     finally { button.disabled = false; }
   });
+  document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget,button=form.querySelector("button");button.disabled=true;try{let avatarUrl=form.elements.avatarUrl.value;if(form.elements.avatarFile.files[0])avatarUrl=await media.uploadImage(form.elements.avatarFile.files[0],"avatars");await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl});form.elements.avatarFile.value="";showHomeNotice("Profile saved.");await loadMyProfile(profiles);}catch(error){showHomeNotice(error.message,true);}finally{button.disabled=false;} });
   document.querySelector("#post-form").addEventListener("submit", async event => {
     event.preventDefault(); const form = new FormData(event.currentTarget); const button = event.currentTarget.querySelector("button");
     button.disabled = true;
-    try { await feed.createPost({ caption: form.get("caption"), imageUrl: form.get("imageUrl") }); event.currentTarget.reset(); showHomeNotice("Your post is live! ♡"); await loadPosts(feed); }
+    try { const file=event.currentTarget.elements.imageFile.files[0]; const imageUrl=file?await media.uploadImage(file,"posts"):""; await feed.createPost({ caption: form.get("caption"), imageUrl }); event.currentTarget.reset(); showHomeNotice("Your post is live! ♡"); await loadPosts(feed); }
     catch (error) { showHomeNotice(error.message, true); } finally { button.disabled = false; }
   });
   loadPosts(feed);
@@ -228,7 +245,10 @@ async function loadMyProfile(profiles) {\n  const summary=document.querySelector
   const profiles = createProfileModule(supabase);
   const stories = createStoriesModule(supabase);
   const chat = createChatModule(supabase);
-  const render = async session => session ? homeScreen(supabase, feed, follows, profiles, stories, chat) : authScreen();
+  const media = createMediaModule(supabase);
+  const games = createGamesModule();
+  const notifications = createNotificationsModule(supabase);
+  const render = async session => session ? homeScreen(supabase, feed, follows, profiles, stories, chat, media, games, notifications) : authScreen();
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) { authScreen(); notice(error.message, true); return; }
   await render(session);
