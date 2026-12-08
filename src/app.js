@@ -223,14 +223,14 @@ async function loadPosts(feed,content,savedOnly=false) {
     target.querySelectorAll("[data-report-post]").forEach(button=>button.addEventListener("click",async()=>{if(!window.confirm("Report this post to Friendly moderators?"))return;button.disabled=true;try{await content.reportPost(button.dataset.reportPost);showHomeNotice("Report sent. Thank you for helping keep Friendly safe.");}catch(error){showHomeNotice(error.message,true);}finally{button.disabled=false;}}));
     target.querySelectorAll("[data-like]").forEach(button => button.addEventListener("click", async () => {
       button.disabled = true;
-      try { await feed.toggleLike(button.dataset.like); await loadPosts(feed); }
+      try { await feed.toggleLike(button.dataset.like); await loadPosts(feed,content,savedOnly); }
       catch (error) { showHomeNotice(error.message, true); button.disabled = false; }
     }));
     target.querySelectorAll("[data-comment-form]").forEach(form => form.addEventListener("submit", async event => {
       event.preventDefault();
       const input = form.elements.body, button = form.querySelector("button");
       button.disabled = true;
-      try { await feed.addComment(form.dataset.commentForm, input.value); input.value = ""; await loadPosts(feed); }
+      try { await feed.addComment(form.dataset.commentForm, input.value); input.value = ""; await loadPosts(feed,content,savedOnly); }
       catch (error) { showHomeNotice(error.message, true); }
       finally { button.disabled = false; }
     }));
