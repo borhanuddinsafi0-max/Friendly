@@ -3,6 +3,7 @@ import { createFeedModule } from "./modules/feed.js";
 import { createFollowModule } from "./modules/follows.js";
 import { createProfileModule } from "./modules/profile.js";
 import { createStoriesModule } from "./modules/stories.js";
+import { createChatModule } from "./modules/chat.js";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 const root = document.querySelector("#app");
@@ -224,7 +225,10 @@ async function loadMyProfile(profiles) {\n  const summary=document.querySelector
   catch (error) { root.innerHTML = `<main class="center"><section class="auth-card"><h2>Friendly setup needed</h2><p>${escapeHtml(error.message)}</p></section></main>`; return; }
   const feed = createFeedModule(supabase);
   const follows = createFollowModule(supabase);
-  const render = async session => session ? homeScreen(supabase, feed, follows) : authScreen();
+  const profiles = createProfileModule(supabase);
+  const stories = createStoriesModule(supabase);
+  const chat = createChatModule(supabase);
+  const render = async session => session ? homeScreen(supabase, feed, follows, profiles, stories, chat) : authScreen();
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) { authScreen(); notice(error.message, true); return; }
   await render(session);
