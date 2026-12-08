@@ -1,11 +1,34 @@
 export function createFeedModule(supabase) {
   async function listPosts({ limit = 30 } = {}) {
-    const { data, error } = await supabase.from("posts")
-      .select("id, user_id, caption, image_url, created_at, profiles!posts_user_id_fkey(username, avatar_url)")
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: posts, error } = await supabase.from("posts")
+      .select("id, user_id, caption, image_url, created_at")
       .eq("visibility", "public").order("created_at", { ascending: false }).limit(limit);
     if (error) throw error;
-    return data ?? [];
+    const rows = posts ?? [];
+    if (!rows.length) return [];
+    const postIds = rows.map(post => post.id);
+    const userIds = [...new Set(rows.map(post => post.user_id))];
+    const [profilesResult, likesResult, commentsResult] = await Promise.all([
+      supabase.from("profiles").select("id, username, avatar_url").in("id", userIds),
+      supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds),
+      supabase.from("post_comments").select("post_id").in("post_id", postIds)
+    ]);
+    if (profilesResult.error) throw profilesResult.error;
+    if (likesResult.error) throw likesResult.error;
+    if (commentsResult.error) throw commentsResult.error;
+    const profiles = new Map((profilesResult.data ?? []).map(row => [row.id, row]));
+    const likes = likesResult.data ?? [];
+    const comments = commentsResult.data ?? [];
+    return rows.map(post => ({
+      ...post,
+      profiles: profiles.get(post.user_id) ?? null,
+      like_count: likes.filter(like => like.post_id === post.id).length,
+      comment_count: comments.filter(comment => comment.post_id === post.id).length,
+      liked_by_me: Boolean(user && likes.some(like => like.post_id === post.id && like.user_id === user.id))
+    }));
   }
+
   async function createPost({ caption, imageUrl }) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Please sign in first.");
@@ -19,6 +42,7 @@ export function createFeedModule(supabase) {
     if (error) throw error;
     return data;
   }
+
   async function toggleLike(postId) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Please sign in first.");
@@ -35,6 +59,22 @@ export function createFeedModule(supabase) {
     if (error) throw error;
     return true;
   }
+
+  async function listComments(postId, { limit = 20 } = {}) {
+    const { data: comments, error } = await supabase.from("post_comments")
+      .select("id, post_id, user_id, body, created_at")
+      .eq("post_id", postId).order("created_at", { ascending: true }).limit(limit);
+    if (error) throw error;
+    const rows = comments ?? [];
+    if (!rows.length) return [];
+    const ids = [...new Set(rows.map(row => row.user_id))];
+    const { data: profiles, error: profileError } = await supabase.from("profiles")
+      .select("id, username, avatar_url").in("id", ids);
+    if (profileError) throw profileError;
+    const byId = new Map((profiles ?? []).map(profile => [profile.id, profile]));
+    return rows.map(row => ({ ...row, profile: byId.get(row.user_id) ?? null }));
+  }
+
   async function addComment(postId, body) {
     const text = String(body ?? "").trim().slice(0, 800);
     if (!text) throw new Error("Comment cannot be empty.");
@@ -45,5 +85,6 @@ export function createFeedModule(supabase) {
     if (error) throw error;
     return data;
   }
-  return { listPosts, createPost, toggleLike, addComment };
+
+  return { listPosts, createPost, toggleLike, listComments, addComment };
 }
