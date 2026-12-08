@@ -149,7 +149,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
   const profilePanel = document.querySelector("#profile-panel");
   document.querySelector("#profile-chip").addEventListener("click", async () => { profilePanel.hidden = !profilePanel.hidden; if (!profilePanel.hidden) await loadMyProfile(profiles); });
   document.querySelector("#close-profile").addEventListener("click", () => { profilePanel.hidden = true; });
-  document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl:form.elements.avatarUrl.value}); showHomeNotice("Profile saved."); await loadMyProfile(profiles); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
+  document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { let avatarUrl=form.elements.avatarUrl.value; if(form.elements.avatarFile.files[0]) avatarUrl=await media.uploadImage(form.elements.avatarFile.files[0],"avatars"); await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl}); form.elements.avatarFile.value=""; showHomeNotice("Profile saved."); await loadMyProfile(profiles); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
   document.querySelector("#story-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { const file=form.elements.imageFile.files[0]; const imageUrl=await media.uploadImage(file,"stories"); await stories.createStory({imageUrl,caption:form.elements.caption.value}); form.reset(); showHomeNotice("Your story is live for 24 hours."); await loadStories(stories); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
   document.querySelector("#refresh-stories").addEventListener("click", () => loadStories(stories));
   loadStories(stories);
@@ -195,7 +195,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
     try { const file=event.currentTarget.elements.imageFile.files[0]; const imageUrl=file?await media.uploadImage(file,"posts"):""; await feed.createPost({ caption: form.get("caption"), imageUrl }); event.currentTarget.reset(); showHomeNotice("Your post is live! ♡"); await loadPosts(feed,content); }
     catch (error) { showHomeNotice(error.message, true); } finally { button.disabled = false; }
   });
-  loadPosts(feed);
+  loadPosts(feed,content);
 }
 function showHomeNotice(message, isError = false) {
   const node = document.querySelector("#home-notice"); if (node) { node.textContent = message; node.dataset.error = String(isError); }
