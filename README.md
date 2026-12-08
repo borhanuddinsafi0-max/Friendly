@@ -2,32 +2,45 @@
 
 **Developer By Borhan**
 
-Friendly is being built as a modular social and messaging application using vanilla JavaScript, Supabase, and Netlify.
+Friendly is a mobile-first social and messaging app being built in tested modules with vanilla JavaScript, Supabase, and Netlify.
 
-## Current foundation
+## Current milestone
 
-- Supabase client configuration using a publishable key (never a service-role key in the browser).
-- Existing Supabase email/password sign-in.
-- Public post feed with text and HTTPS photo URLs.
-- Post likes and comments data operations.
-- Follow/unfollow data operations.
-- Stories, follows, posts, likes, and comments tables with Row Level Security.
+- Premium purple / blue / pink responsive interface.
+- Username + password + six-digit security PIN sign-up and login.
+- Username-only account identity; the internal Auth email alias is generated server-side.
+- PIN is PBKDF2-SHA-256 hashed with a random salt and verified inside a Supabase Edge Function.
+- Five failed password/PIN attempts trigger a temporary account lock.
+- Supabase session persistence keeps a user signed in until they sign out or the session expires.
+- Existing post feed, post creation, likes, comments, and follow data modules are preserved.
 - Existing chat tables are preserved and were not modified.
 
-## Important status
+## Authentication notes
 
-This is the first backend foundation, not the finished Friendly product. Username/password alias sign-in with a server-verified 6-digit PIN, actual photo uploads, complete comments/story screens, private/group chat UI, audio calls, games, and Friendly Control are not yet implemented. They must be built and tested as separate modules before being called ready.
+The Edge Function is deployed as `friendly-auth`. It uses Supabase's server-side Auth Admin API and the project service-role environment variable; no service-role key is shipped to the browser. The function is intentionally public at the transport layer because sign-in and sign-up happen before a session exists; it validates credentials itself and only returns a session after the PIN check.
+
+The PIN is required for each fresh login, including a new device. A still-valid saved session restores automatically without asking again. Do not clear app data if you want to keep that device session.
+
+Account recovery is not enabled yet. Do not add an unverified "forgot PIN" bypass; a secure recovery factor must be designed first.
+
+## Current limitations
+
+This is not yet the finished A-to-Z product. Chat, stories UI, real photo uploads, audio calls, games, notifications, search, profile editing, moderation, and Friendly Control still need separate implementation and testing. The home navigation labels for unfinished modules are clearly marked as not live.
 
 ## Supabase
 
-The migration `supabase/migrations/202612080001_social_feed.sql` has been applied to the connected Supabase project.
+- Project: `bthiyguwgolhzkhpugrw`
+- Edge Function source: `supabase/functions/friendly-auth/index.ts`
+- Social feed migration: `supabase/migrations/202612080001_social_feed.sql`
+- Existing chat schema was not changed.
 
 ## Netlify
 
-The repository includes `netlify.toml`. Connect this GitHub repository to Netlify and use the repository root as the publish directory.
+Connect this GitHub repository to Netlify and use the repository root as the publish directory. The repository includes `netlify.toml`.
 
 ## Security
 
 - Keep Row Level Security enabled.
 - Never expose Supabase secret or service-role keys in browser code.
-- Configure Auth providers and production redirect URLs in Supabase before public launch.
+- Use a strong unique password and do not share the 6-digit PIN.
+- Configure production Auth and redirect settings before public launch.
