@@ -1,0 +1,6 @@
+export function createContentModule(supabase){
+ async function savedIds(postIds){if(!postIds.length)return new Set();const {data,error}=await supabase.from("saved_posts").select("post_id").in("post_id",postIds);if(error)throw error;return new Set((data||[]).map(x=>x.post_id));}
+ async function toggleSaved(postId){const {data:{user},error:ae}=await supabase.auth.getUser();if(ae)throw ae;if(!user)throw new Error("Please sign in first.");const {data,error}=await supabase.from("saved_posts").select("post_id").eq("user_id",user.id).eq("post_id",postId).maybeSingle();if(error)throw error;if(data){const {error:de}=await supabase.from("saved_posts").delete().eq("user_id",user.id).eq("post_id",postId);if(de)throw de;return false;}const {error:ie}=await supabase.from("saved_posts").insert({user_id:user.id,post_id:postId});if(ie)throw ie;return true;}
+ async function reportPost(postId,reason="Please review this post."){const {data:{user},error:ae}=await supabase.auth.getUser();if(ae)throw ae;if(!user)throw new Error("Please sign in first.");const {error}=await supabase.from("content_reports").insert({reporter_id:user.id,target_type:"post",target_id:String(postId),reason});if(error)throw error;}
+ return {savedIds,toggleSaved,reportPost};
+}
