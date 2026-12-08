@@ -50,18 +50,13 @@ create index if not exists posts_user_created_idx on public.posts (user_id, crea
 create index if not exists follows_following_idx on public.follows (following_id, created_at desc);
 create index if not exists post_likes_user_idx on public.post_likes (user_id, post_id);
 create index if not exists comments_post_created_idx on public.post_comments (post_id, created_at);
-create index if not exists stories_active_idx on public.stories (expires_at desc) where expires_at > now();
+create index if not exists stories_active_idx on public.stories (expires_at desc);
 
 alter table public.posts enable row level security;
 alter table public.follows enable row level security;
 alter table public.post_likes enable row level security;
 alter table public.post_comments enable row level security;
 alter table public.stories enable row level security;
-
--- Public profile reads are needed to render author names in the feed.
-drop policy if exists "profiles are readable by signed-in members" on public.profiles;
-create policy "profiles are readable by signed-in members"
-on public.profiles for select to authenticated using (true);
 
 drop policy if exists "members can create own posts" on public.posts;
 create policy "members can create own posts"
