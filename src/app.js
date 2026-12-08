@@ -87,7 +87,7 @@ function authScreen() {
   });
 }
 
-function homeScreen(supabase, feed, follows, profiles, stories) {
+function homeScreen(supabase, feed, follows, profiles, stories, chat) {
   root.innerHTML = `
   <div class="app-shell">
     <header class="app-top"><a class="wordmark" href="/">friendly<span>✦</span></a><div class="top-actions"><button class="round-action" id="search-btn" aria-label="Search">⌕</button><button class="round-action notification" aria-label="Notifications">♡<i></i></button><button class="user-chip" id="profile-chip"><span class="avatar">B</span><b>My space</b></button></div></header>
