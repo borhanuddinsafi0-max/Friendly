@@ -127,7 +127,7 @@ function homeScreen(supabase, feed, follows, profiles, stories) {
   document.querySelector("#chat-send-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{await chat.sendMessage(activeChatId,f.elements.content.value);f.reset();await refreshChat();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#signout").addEventListener("click", async () => { const { error } = await supabase.auth.signOut(); if (error) showHomeNotice(error.message, true); });
   document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed));
-  document.querySelectorAll("[data-soon]").forEach(button => button.addEventListener("click", () => showHomeNotice(`${button.dataset.soon} module is not live yet. It will be added in its own tested step.`)));
+  document.querySelectorAll("[data-soon]").forEach(button => { if (button.dataset.soon !== "Chat") button.addEventListener("click", () => showHomeNotice(`${button.dataset.soon} module is not live yet. It will be added in its own tested step.`)); });
   const profilePanel = document.querySelector("#profile-panel");
   document.querySelector("#profile-chip").addEventListener("click", async () => { profilePanel.hidden = !profilePanel.hidden; if (!profilePanel.hidden) await loadMyProfile(profiles); });
   document.querySelector("#close-profile").addEventListener("click", () => { profilePanel.hidden = true; });
