@@ -121,15 +121,38 @@ async function loadPosts(feed) {
   target.innerHTML = '<div class="loading-card panel">Loading your feed…</div>';
   try {
     const posts = await feed.listPosts();
-    target.innerHTML = posts.length ? posts.map(post => `<article class="post panel"><div class="post-author"><div class="avatar">${initials(post.profiles?.username)}</div><div><strong>${escapeHtml(post.profiles?.username || "Friendly member")}</strong><small>${new Date(post.created_at).toLocaleString()}</small></div><button class="more-btn" aria-label="More">•••</button></div>${post.caption ? `<p class="post-caption">${escapeHtml(post.caption)}</p>` : ""}${post.image_url ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Community post" loading="lazy" referrerpolicy="no-referrer">` : ""}<div class="post-actions"><button class="like-btn" data-like="${post.id}">♡ <span>Like</span></button></div></article>`).join("") : '<div class="panel empty"><div class="empty-heart">♡</div><h3>Your feed is waiting for its first moment</h3><p>Share something lovely with the community.</p></div>';
+    target.innerHTML = posts.length ? posts.map(post => `<article class="post panel" data-post="${post.id}">
+      <div class="post-author"><div class="avatar">${initials(post.profiles?.username)}</div><div><strong>${escapeHtml(post.profiles?.username || "Friendly member")}</strong><small>${new Date(post.created_at).toLocaleString()}</small></div><button class="more-btn" aria-label="More">•••</button></div>
+      ${post.caption ? `<p class="post-caption">${escapeHtml(post.caption)}</p>` : ""}
+      ${post.image_url ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Community post" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      <div class="post-actions"><button class="like-btn ${post.liked_by_me ? "liked" : ""}" data-like="${post.id}">${post.liked_by_me ? "♥" : "♡"} <span>${post.liked_by_me ? "Liked" : "Like"}</span></button><span class="post-counts">${post.like_count} likes · ${post.comment_count} comments</span></div>
+      <section class="comments-area"><div class="comment-list" id="comments-${post.id}"><small>Loading comments…</small></div>
+      <form class="comment-form" data-comment-form="${post.id}"><input name="body" maxlength="800" required placeholder="Write a kind comment…"><button type="submit" aria-label="Send comment">➤</button></form></section>
+    </article>`).join("") : '<div class="panel empty"><div class="empty-heart">♡</div><h3>Your feed is waiting for its first moment</h3><p>Share something lovely with the community.</p></div>';
+
     target.querySelectorAll("[data-like]").forEach(button => button.addEventListener("click", async () => {
       button.disabled = true;
-      try { const liked = await feed.toggleLike(button.dataset.like); button.classList.toggle("liked", liked); button.innerHTML = liked ? "♥ <span>Liked</span>" : "♡ <span>Like</span>"; }
-      catch (error) { showHomeNotice(error.message, true); } finally { button.disabled = false; }
+      try { await feed.toggleLike(button.dataset.like); await loadPosts(feed); }
+      catch (error) { showHomeNotice(error.message, true); button.disabled = false; }
     }));
+    target.querySelectorAll("[data-comment-form]").forEach(form => form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const input = form.elements.body, button = form.querySelector("button");
+      button.disabled = true;
+      try { await feed.addComment(form.dataset.commentForm, input.value); input.value = ""; await loadPosts(feed); }
+      catch (error) { showHomeNotice(error.message, true); }
+      finally { button.disabled = false; }
+    }));
+    for (const post of posts) {
+      const list = document.querySelector(`#comments-${post.id}`);
+      if (!list) continue;
+      try {
+        const comments = await feed.listComments(post.id, { limit: 5 });
+        list.innerHTML = comments.length ? comments.map(comment => `<p class="comment-item"><b>${escapeHtml(comment.profile?.username || "Member")}</b> ${escapeHtml(comment.body)}</p>`).join("") : '<small class="no-comments">Be the first to leave a kind comment.</small>';
+      } catch (error) { list.innerHTML = '<small class="no-comments">Comments could not be loaded.</small>'; }
+    }
   } catch (error) { target.innerHTML = `<div class="panel notice error">${escapeHtml(error.message)}</div>`; }
 }
-
 async function start() {
   let supabase;
   try { supabase = getSupabase(); window.friendlySupabase = supabase; }
