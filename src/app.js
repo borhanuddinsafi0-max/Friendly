@@ -114,13 +114,14 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
           <section class="chat-room"><div class="chat-room-heading"><b id="chat-title">Public Community Chat</b><small>Be kind and keep it friendly.</small></div><div id="chat-messages" class="chat-messages"></div><form id="chat-send-form" class="chat-send-form"><input name="content" maxlength="2000" placeholder="Write a message…" required><button class="primary-btn compact" type="submit">Send</button></form><p id="chat-notice" class="notice"></p></section></div>
         </section>
         <section class="composer panel"><div class="composer-top"><div class="avatar">B</div><div><b>Share a moment</b><small>Something lovely to share?</small></div></div><form id="post-form"><textarea name="caption" maxlength="1200" rows="2" placeholder="What's happening in your world?"></textarea><div class="composer-bottom"><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a photo (max 8 MB)"/><button class="primary-btn compact" type="submit">Share ♡</button></div></form><p id="home-notice" class="notice"></p></section>
-        <div class="feed-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h2>Latest moments</h2></div><button class="soft-btn" id="refresh">↻ Refresh</button></div>
+        <div class="feed-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h2 id="feed-title">Latest moments</h2></div><div><button class="soft-btn" id="show-saved">Saved</button> <button class="soft-btn" id="refresh">↻ Refresh</button></div></div>
         <section id="feed" class="feed"><div class="loading-card panel">Loading your feed…</div></section>
       </section>
       <aside class="right-panel"><div class="mini-card"><p class="eyebrow">A LITTLE REMINDER</p><h3>Be kind.<br>Stay Friendly. <span>✿</span></h3><p>Every connection starts with a hello.</p></div><div class="mini-card feature-card"><p class="eyebrow">FRIENDLY PROMISE</p><h3>Your space,<br>your people.</h3><p>More ways to connect are being built step by step.</p></div><div class="side-credit">Developer By Borhan · <a href="/admin.html">Friendly Control</a></div></aside>
     </main>
     <nav class="bottom-nav"><button class="active">⌂<small>Home</small></button><button data-soon="Chat">▣<small>Chat</small></button><button data-soon="Create">＋<small>Create</small></button><button data-soon="Games">♧<small>Games</small></button><button data-soon="Profile">♙<small>Profile</small></button></nav>
   </div>`;
+  let showingSaved=false;
   const chatPanel=document.querySelector("#chat-panel");
   const gamesPanel=document.querySelector("#games-panel");
   const gamesRoot=document.querySelector("#games-root");
@@ -144,7 +145,8 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
   document.querySelector("#new-dm-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{const c=await chat.openDirectChat(f.elements.username.value);await openChat(c.id,c.title);f.reset();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#chat-send-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{await chat.sendMessage(activeChatId,f.elements.content.value);f.reset();await refreshChat();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#signout").addEventListener("click", async () => { const { error } = await supabase.auth.signOut(); if (error) showHomeNotice(error.message, true); });
-  document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed,content));
+  document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed,content,showingSaved));
+  document.querySelector("#show-saved").addEventListener("click",async()=>{showingSaved=!showingSaved;document.querySelector("#feed-title").textContent=showingSaved?"Saved moments":"Latest moments";document.querySelector("#show-saved").textContent=showingSaved?"All posts":"Saved";await loadPosts(feed,content,showingSaved);});
   document.querySelectorAll("[data-soon]").forEach(button => { if (button.dataset.soon === "Games") button.addEventListener("click", () => openGames()); else if (button.dataset.soon === "Profile") button.addEventListener("click", async () => { profilePanel.hidden=false; await loadMyProfile(profiles); }); else if (button.dataset.soon === "Create") button.addEventListener("click", () => document.querySelector("#post-form").scrollIntoView({behavior:"smooth",block:"center"})); else if (button.dataset.soon === "Stories") button.addEventListener("click", () => document.querySelector("#stories-panel").scrollIntoView({behavior:"smooth",block:"center"})); });
   const profilePanel = document.querySelector("#profile-panel");
   document.querySelector("#profile-chip").addEventListener("click", async () => { profilePanel.hidden = !profilePanel.hidden; if (!profilePanel.hidden) await loadMyProfile(profiles); });
@@ -192,7 +194,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
   document.querySelector("#post-form").addEventListener("submit", async event => {
     event.preventDefault(); const form = new FormData(event.currentTarget); const button = event.currentTarget.querySelector("button");
     button.disabled = true;
-    try { const file=event.currentTarget.elements.imageFile.files[0]; const imageUrl=file?await media.uploadImage(file,"posts"):""; await feed.createPost({ caption: form.get("caption"), imageUrl }); event.currentTarget.reset(); showHomeNotice("Your post is live! ♡"); await loadPosts(feed,content); }
+    try { const file=event.currentTarget.elements.imageFile.files[0]; const imageUrl=file?await media.uploadImage(file,"posts"):""; await feed.createPost({ caption: form.get("caption"), imageUrl }); event.currentTarget.reset(); showHomeNotice("Your post is live! ♡"); await loadPosts(feed,content,showingSaved); }
     catch (error) { showHomeNotice(error.message, true); } finally { button.disabled = false; }
   });
   loadPosts(feed,content);
@@ -200,13 +202,14 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
 function showHomeNotice(message, isError = false) {
   const node = document.querySelector("#home-notice"); if (node) { node.textContent = message; node.dataset.error = String(isError); }
 }
-async function loadPosts(feed,content) {
+async function loadPosts(feed,content,savedOnly=false) {
   const target = document.querySelector("#feed"); if (!target) return;
   target.innerHTML = '<div class="loading-card panel">Loading your feed…</div>';
   try {
     const posts = await feed.listPosts();
     const saved = content ? await content.savedIds(posts.map(p=>p.id)) : new Set();
-    target.innerHTML = posts.length ? posts.map(post => `<article class="post panel" data-post="${post.id}">
+    const visiblePosts = savedOnly ? posts.filter(post=>saved.has(post.id)) : posts;
+    target.innerHTML = visiblePosts.length ? visiblePosts.map(post => `<article class="post panel" data-post="${post.id}">
       <div class="post-author"><div class="avatar">${initials(post.profiles?.username)}</div><div><strong>${escapeHtml(post.profiles?.username || "Friendly member")}</strong><small>${new Date(post.created_at).toLocaleString()}</small></div><button class="more-btn" aria-label="More">•••</button></div>
       ${post.caption ? `<p class="post-caption">${escapeHtml(post.caption)}</p>` : ""}
       ${post.image_url ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Community post" loading="lazy" referrerpolicy="no-referrer">` : ""}
@@ -230,7 +233,7 @@ async function loadPosts(feed,content) {
       catch (error) { showHomeNotice(error.message, true); }
       finally { button.disabled = false; }
     }));
-    for (const post of posts) {
+    for (const post of visiblePosts) {
       const list = document.querySelector(`#comments-${post.id}`);
       if (!list) continue;
       try {
