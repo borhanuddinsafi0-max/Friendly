@@ -101,6 +101,11 @@ function homeScreen(supabase, feed, follows, profiles, stories) {
           <form id="people-search" class="people-search"><input name="query" minlength="2" maxlength="24" placeholder="Search by username…" autocomplete="off" required><button class="primary-btn compact" type="submit">Search</button></form>
           <div id="people-results" class="people-results"><p class="people-empty">Search for a username to discover people.</p></div>
         </section>
+        <section id="chat-panel" class="chat-panel panel" hidden>
+          <div class="people-heading"><div><p class="eyebrow">SAY HELLO</p><h2>Friendly Chat</h2></div><button class="soft-btn" id="close-chat" type="button">Close</button></div>
+          <div class="chat-layout"><aside class="chat-list-column"><button class="chat-room-btn" id="open-public-chat" type="button">♡ Public Community Chat</button><form id="new-dm-form" class="new-dm-form"><input name="username" minlength="3" maxlength="24" placeholder="Start chat · username" required><button class="primary-btn compact" type="submit">Go</button></form><div id="chat-list" class="chat-list"></div></aside>
+          <section class="chat-room"><div class="chat-room-heading"><b id="chat-title">Public Community Chat</b><small>Be kind and keep it friendly.</small></div><div id="chat-messages" class="chat-messages"></div><form id="chat-send-form" class="chat-send-form"><input name="content" maxlength="2000" placeholder="Write a message…" required><button class="primary-btn compact" type="submit">Send</button></form><p id="chat-notice" class="notice"></p></section></div>
+        </section>
         <section class="composer panel"><div class="composer-top"><div class="avatar">B</div><div><b>Share a moment</b><small>Something lovely to share?</small></div></div><form id="post-form"><textarea name="caption" maxlength="1200" rows="2" placeholder="What's happening in your world?"></textarea><div class="composer-bottom"><input name="imageUrl" type="url" placeholder="Add one HTTPS photo link (optional)"/><button class="primary-btn compact" type="submit">Share ♡</button></div></form><p id="home-notice" class="notice"></p></section>
         <div class="feed-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h2>Latest moments</h2></div><button class="soft-btn" id="refresh">↻ Refresh</button></div>
         <section id="feed" class="feed"><div class="loading-card panel">Loading your feed…</div></section>
@@ -109,6 +114,17 @@ function homeScreen(supabase, feed, follows, profiles, stories) {
     </main>
     <nav class="bottom-nav"><button class="active">⌂<small>Home</small></button><button data-soon="Chat">▣<small>Chat</small></button><button data-soon="Create">＋<small>Create</small></button><button data-soon="Games">♧<small>Games</small></button><button data-soon="Profile">♙<small>Profile</small></button></nav>
   </div>`;
+  const chatPanel=document.querySelector("#chat-panel");
+  let activeChatId="00000000-0000-0000-0000-000000000001";
+  let chatSubscription=null;
+  const chatNotice=(message,isError=false)=>{const n=document.querySelector("#chat-notice");if(n){n.textContent=message;n.dataset.error=String(isError);}};
+  async function refreshChat(){const box=document.querySelector("#chat-messages");try{const rows=await chat.listMessages(activeChatId);box.innerHTML=rows.length?rows.map(m=>'<article class="chat-message '+(m.is_mine?"mine":"")+'"><b>'+escapeHtml(m.username)+'</b><p>'+escapeHtml(m.content)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></article>').join(""):'<p class="people-empty">No messages yet. Say hello! ♡</p>';box.scrollTop=box.scrollHeight;}catch(e){box.textContent=e.message;}}
+  async function openChat(id="00000000-0000-0000-0000-000000000001",title="Public Community Chat"){activeChatId=id;chatPanel.hidden=false;document.querySelector("#chat-title").textContent=title;await refreshChat();if(chatSubscription)await supabase.removeChannel(chatSubscription);chatSubscription=supabase.channel("friendly-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"chat_id=eq."+id},()=>void refreshChat()).subscribe();}
+  document.querySelector("#close-chat").addEventListener("click",async()=>{chatPanel.hidden=true;if(chatSubscription){await supabase.removeChannel(chatSubscription);chatSubscription=null;}});
+  document.querySelector("#open-public-chat").addEventListener("click",()=>openChat());
+  document.querySelectorAll('[data-soon="Chat"]').forEach(b=>b.addEventListener("click",()=>openChat()));
+  document.querySelector("#new-dm-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{const c=await chat.openDirectChat(f.elements.username.value);await openChat(c.id,c.title);f.reset();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
+  document.querySelector("#chat-send-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{await chat.sendMessage(activeChatId,f.elements.content.value);f.reset();await refreshChat();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#signout").addEventListener("click", async () => { const { error } = await supabase.auth.signOut(); if (error) showHomeNotice(error.message, true); });
   document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed));
   document.querySelectorAll("[data-soon]").forEach(button => button.addEventListener("click", () => showHomeNotice(`${button.dataset.soon} module is not live yet. It will be added in its own tested step.`)));
