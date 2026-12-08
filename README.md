@@ -12,7 +12,7 @@ Friendly is a mobile-first social and messaging app being built in tested module
 - PIN is PBKDF2-SHA-256 hashed with a random salt and verified inside a Supabase Edge Function.
 - Five failed password/PIN attempts trigger a temporary account lock.
 - Supabase session persistence keeps a user signed in until they sign out or the session expires.
-- Public post feed with working post creation, like/unlike, live like/comment counts, comment listing, and comment submission UI.
+- Public post feed with post creation, like/unlike, live like/comment counts, comment listing, and comment submission UI.\n- Username discovery with Follow/Unfollow controls.\n- Editable profile bio and avatar HTTPS link, with follower/following counts.\n- 24-hour story publishing, active story listing, and owner delete controls.
 - Existing chat tables are preserved and were not modified.
 
 ## Authentication notes
@@ -25,7 +25,7 @@ Account recovery is not enabled yet. Do not add an unverified "forgot PIN" bypas
 
 ## Current limitations
 
-This is not yet the finished A-to-Z product. Chat, stories UI, real photo uploads, audio calls, games, notifications, search, profile editing, moderation, and Friendly Control still need separate implementation and testing. The feed and comment UI has been committed but still needs end-to-end testing with a real account. The home navigation labels for unfinished modules are clearly marked as not live.
+This is not yet the finished A-to-Z product. Chat, actual photo file uploads, audio calls, games, notifications, moderation, and Friendly Control still need separate implementation and testing. Profile and story features are committed but need end-to-end testing. The feed and comment UI has been committed but still needs end-to-end testing with a real account. The home navigation labels for unfinished modules are clearly marked as not live.
 
 ## Supabase
 
