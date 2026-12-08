@@ -1,6 +1,8 @@
 import { getSupabase } from "./lib/supabase.js";
 import { createFeedModule } from "./modules/feed.js";
 import { createFollowModule } from "./modules/follows.js";
+import { createProfileModule } from "./modules/profile.js";
+import { createStoriesModule } from "./modules/stories.js";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 const root = document.querySelector("#app");
@@ -84,7 +86,7 @@ function authScreen() {
   });
 }
 
-function homeScreen(supabase, feed, follows) {
+function homeScreen(supabase, feed, follows, profiles, stories) {
   root.innerHTML = `
   <div class="app-shell">
     <header class="app-top"><a class="wordmark" href="/">friendly<span>✦</span></a><div class="top-actions"><button class="round-action" id="search-btn" aria-label="Search">⌕</button><button class="round-action notification" aria-label="Notifications">♡<i></i></button><button class="user-chip" id="profile-chip"><span class="avatar">B</span><b>My space</b></button></div></header>
@@ -92,6 +94,8 @@ function homeScreen(supabase, feed, follows) {
       <aside class="side-panel"><div class="side-welcome"><div class="side-avatar">f</div><h3>Hello, Friend!</h3><p>Your little corner of the world.</p></div><nav class="side-nav"><button class="selected">⌂ <span>Home</span></button><button data-soon="Chat">▣ <span>Chat</span></button><button data-soon="Stories">◉ <span>Stories</span></button><button data-soon="Games">♧ <span>Games</span></button><button data-soon="Profile">♙ <span>Profile</span></button></nav><button id="signout" class="logout-btn">↪ Sign out</button></aside>
       <section class="feed-column">
         <div class="welcome-banner"><div><p class="eyebrow">A FRESH LITTLE START</p><h1>Good things happen<br>when we connect <span>♡</span></h1><p>Share a moment with your Friendly community.</p></div><div class="banner-heart">♡</div></div>
+        <section id="profile-panel" class="profile-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">YOUR FRIENDLY SPACE</p><h2>My Profile</h2></div><button class="soft-btn" id="close-profile" type="button">Close</button></div><div id="profile-summary" class="profile-summary">Loading profile…</div><form id="profile-form" class="profile-form"><label>Bio <textarea name="bio" maxlength="160" rows="3" placeholder="A little about you…"></textarea></label><label>Avatar photo HTTPS link <input name="avatarUrl" type="url" placeholder="https://… (optional)"></label><button class="primary-btn compact" type="submit">Save Profile</button></form></section>
+        <section id="stories-panel" class="stories-panel panel"><div class="people-heading"><div><p class="eyebrow">24-HOUR MOMENTS</p><h2>Friendly Stories</h2></div><button class="soft-btn" id="refresh-stories" type="button">↻</button></div><form id="story-form" class="story-form"><input name="imageUrl" type="url" required placeholder="Story photo HTTPS link"><input name="caption" maxlength="240" placeholder="Short caption (optional)"><button class="primary-btn compact" type="submit">Add Story</button></form><div id="stories-list" class="stories-list"><p class="people-empty">Loading stories…</p></div></section>
         <section id="people-panel" class="people-panel panel" hidden>
           <div class="people-heading"><div><p class="eyebrow">MEET YOUR COMMUNITY</p><h2>Find Friendly people</h2></div><button class="soft-btn" id="close-people" type="button">Close</button></div>
           <form id="people-search" class="people-search"><input name="query" minlength="2" maxlength="24" placeholder="Search by username…" autocomplete="off" required><button class="primary-btn compact" type="submit">Search</button></form>
@@ -108,7 +112,13 @@ function homeScreen(supabase, feed, follows) {
   document.querySelector("#signout").addEventListener("click", async () => { const { error } = await supabase.auth.signOut(); if (error) showHomeNotice(error.message, true); });
   document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed));
   document.querySelectorAll("[data-soon]").forEach(button => button.addEventListener("click", () => showHomeNotice(`${button.dataset.soon} module is not live yet. It will be added in its own tested step.`)));
-  document.querySelector("#profile-chip").addEventListener("click", () => showHomeNotice("Profile module is next in the build plan."));
+  const profilePanel = document.querySelector("#profile-panel");
+  document.querySelector("#profile-chip").addEventListener("click", async () => { profilePanel.hidden = !profilePanel.hidden; if (!profilePanel.hidden) await loadMyProfile(profiles); });
+  document.querySelector("#close-profile").addEventListener("click", () => { profilePanel.hidden = true; });
+  document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl:form.elements.avatarUrl.value}); showHomeNotice("Profile saved."); await loadMyProfile(profiles); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
+  document.querySelector("#story-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { await stories.createStory({imageUrl:form.elements.imageUrl.value,caption:form.elements.caption.value}); form.reset(); showHomeNotice("Your story is live for 24 hours."); await loadStories(stories); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
+  document.querySelector("#refresh-stories").addEventListener("click", () => loadStories(stories));
+  loadStories(stories);
   const peoplePanel = document.querySelector("#people-panel");
   document.querySelector("#search-btn").addEventListener("click", () => {
     peoplePanel.hidden = !peoplePanel.hidden;
@@ -192,7 +202,7 @@ async function loadPosts(feed) {
     }
   } catch (error) { target.innerHTML = `<div class="panel notice error">${escapeHtml(error.message)}</div>`; }
 }
-async function start() {
+async function loadMyProfile(profiles) {\n  const summary=document.querySelector("#profile-summary"), form=document.querySelector("#profile-form");\n  try { const p=await profiles.getMyProfile(); summary.innerHTML=`<div class="profile-avatar">${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" alt="Profile photo">` : initials(p.username)}</div><div><b>@${escapeHtml(p.username)}</b><small>${p.follower_count} followers · ${p.following_count} following</small></div>`; form.elements.bio.value=p.bio||""; form.elements.avatarUrl.value=p.avatar_url||""; } catch(error){summary.textContent=error.message;}\n}\nasync function loadStories(stories) {\n  const target=document.querySelector("#stories-list"); if(!target)return; target.innerHTML=`<p class="people-empty">Loading stories…</p>`;\n  try { const rows=await stories.listActive(); target.innerHTML=rows.length?rows.map(s=>`<article class="story-card"><img src="${escapeHtml(s.image_url)}" alt="Story" loading="lazy"><div><b>@${escapeHtml(s.profile?.username||"Member")}</b><small>${escapeHtml(s.caption||"A Friendly moment")}</small><small>${Math.max(0,Math.ceil((new Date(s.expires_at)-Date.now())/3600000))}h left</small></div>${s.is_mine?`<button class="story-delete" data-delete-story="${s.id}" aria-label="Delete story">×</button>`:""}</article>`).join(""):`<p class="people-empty">No active stories yet. Add the first one!</p>`; target.querySelectorAll("[data-delete-story]").forEach(btn=>btn.addEventListener("click",async()=>{btn.disabled=true;try{await stories.deleteStory(btn.dataset.deleteStory);await loadStories(stories);}catch(error){showHomeNotice(error.message,true);btn.disabled=false;}})); } catch(error){target.innerHTML=`<p class="people-empty error">${escapeHtml(error.message)}</p>`;}\n}\nasync function start() {
   let supabase;
   try { supabase = getSupabase(); window.friendlySupabase = supabase; }
   catch (error) { root.innerHTML = `<main class="center"><section class="auth-card"><h2>Friendly setup needed</h2><p>${escapeHtml(error.message)}</p></section></main>`; return; }
