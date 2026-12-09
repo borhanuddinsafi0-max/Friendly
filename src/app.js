@@ -119,7 +119,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
       </section>
       <aside class="right-panel"><div class="mini-card"><p class="eyebrow">A LITTLE REMINDER</p><h3>Be kind.<br>Stay Friendly. <span>✿</span></h3><p>Every connection starts with a hello.</p></div><div class="mini-card feature-card"><p class="eyebrow">FRIENDLY PROMISE</p><h3>Your space,<br>your people.</h3><p>More ways to connect are being built step by step.</p></div><div class="side-credit">Developer By Borhan · <a href="/admin.html">Friendly Control</a></div></aside>
     </main>
-    <nav class="bottom-nav" aria-label="Main navigation"><button data-page="home" class="selected">⌂<small>Home</small></button><button data-page="discover">⌕<small>Explore</small></button><button data-page="create">＋<small>Create</small></button><button data-page="chat">▣<small>Chat</small></button><button data-page="profile">♙<small>Profile</small></button></nav>
+    <nav class="bottom-nav" aria-label="Main navigation"><button data-page="home" class="selected">⌂<small>Home</small></button><button data-page="chat">▣<small>Chat</small></button><button data-page="create">＋<small>Create</small></button><button data-page="games">♧<small>Games</small></button><button data-page="profile">♙<small>Profile</small></button></nav>
   </div>`;
   let showingSaved=false;
   const chatPanel=document.querySelector("#chat-panel");
