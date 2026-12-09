@@ -10,6 +10,15 @@
 </head>
 <body>
   <div id="app" aria-live="polite"><main class="boot">Friendly is getting ready…</main></div>
-  <script type="module" src="/src/app.js"></script>
+  <script type="module">
+    import("/src/app.js").catch((error) => {
+      console.error("Friendly startup module failed:", error);
+      const root = document.querySelector("#app");
+      const message = String(error?.message || error || "Unknown module loading error");
+      if (root) root.innerHTML = '<main class="center"><section class="auth-card"><h2>Friendly could not load</h2><p id="startup-error"></p><button class="primary-btn" onclick="location.reload()">Try again</button></section></main>';
+      const detail = document.querySelector("#startup-error");
+      if (detail) detail.textContent = message;
+    });
+  </script>
 </body>
 </html>
