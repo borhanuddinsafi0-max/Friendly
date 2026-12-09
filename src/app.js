@@ -100,7 +100,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
       <aside class="side-panel"><div class="side-welcome"><div class="side-avatar">f</div><h3>Hello, Friend!</h3><p>Your little corner of the world.</p></div><nav class="side-nav" aria-label="Main navigation">${navItem("home","Home",true)}${navItem("discover","Discover")}${navItem("stories","Stories")}${navItem("chat","Messages")}${navItem("games","Games")}${navItem("profile","Profile")}</nav><button id="signout" class="logout-btn">${icon("logout")}<span>Sign out</span></button></aside>
       <section class="feed-column">
         <div class="welcome-banner"><div><p class="eyebrow">A FRESH LITTLE START</p><h1>Good things happen<br>when we connect <span>♡</span></h1><p>Share a moment with your Friendly community.</p></div><div class="banner-heart">♡</div></div>
-        <section id="profile-panel" class="profile-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">YOUR FRIENDLY SPACE</p><h2>My Profile</h2></div><button class="soft-btn" id="close-profile" type="button">Close</button></div><div id="profile-summary" class="profile-summary">Loading profile…</div><form id="profile-form" class="profile-form"><label>Bio <textarea name="bio" maxlength="160" rows="3" placeholder="A little about you…"></textarea></label><label>Avatar photo HTTPS link <input name="avatarUrl" type="url" placeholder="https://… (optional)"><input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload profile photo"></label><button class="primary-btn compact" type="submit">Save Profile</button></form></section>
+        <section id="profile-panel" class="profile-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">YOUR FRIENDLY SPACE</p><h2>My Profile</h2></div><button class="soft-btn" id="close-profile" type="button">Close</button></div><div id="profile-summary" class="profile-summary">Loading profile…</div><form id="profile-form" class="profile-form"><label>Bio <textarea name="bio" maxlength="160" rows="3" placeholder="A little about you…"></textarea></label><label>Avatar photo HTTPS link <input name="avatarUrl" type="url" placeholder="https://… (optional)"><input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload profile photo"></label><button class="primary-btn compact" type="submit">Save Profile</button></form><nav class="profile-tabs" aria-label="Profile content"><button type="button" class="active" data-profile-tab="posts">Posts</button><button type="button" data-profile-tab="stories">Stories</button><button type="button" data-profile-tab="saved">Saved</button></nav><div id="profile-content" class="profile-content"><p class="people-empty">Your posts will appear here.</p></div></section>
         <section id="stories-panel" class="stories-panel panel"><div class="people-heading"><div><p class="eyebrow">24-HOUR MOMENTS</p><h2>Friendly Stories</h2></div><button class="soft-btn" id="refresh-stories" type="button">↻</button></div><form id="story-form" class="story-form"><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Choose story photo"><input name="caption" maxlength="240" placeholder="Short caption (optional)"><button class="primary-btn compact" type="submit">Add Story</button></form><div id="stories-list" class="stories-list"><p class="people-empty">Loading stories…</p></div><div id="story-viewer" class="story-viewer" role="dialog" aria-modal="true" aria-label="Story viewer" hidden><button type="button" class="story-viewer-close" id="story-viewer-close" aria-label="Close story">×</button><div class="story-viewer-progress"></div><img id="story-viewer-image" alt="Story"><div class="story-viewer-caption"><b id="story-viewer-author"></b><p id="story-viewer-text"></p></div></div></section>
         <section id="people-panel" class="people-panel panel" hidden>
           <div class="people-heading"><div><p class="eyebrow">MEET YOUR COMMUNITY</p><h2>Find Friendly people</h2></div><button class="soft-btn" id="close-people" type="button">Close</button></div>
@@ -177,7 +177,11 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
     if(page==="stories") await loadStories(stories);
   }));
   const profilePanel = document.querySelector("#profile-panel");
-  document.querySelector("#profile-chip").addEventListener("click", async () => { activatePage("profile"); await loadMyProfile(profiles); });
+  document.querySelector("#profile-chip").addEventListener("click", async () => { activatePage("profile"); await loadMyProfile(profiles); await loadProfileTab(supabase, stories, "posts"); });
+  document.querySelectorAll("[data-profile-tab]").forEach(button => button.addEventListener("click", async () => {
+    document.querySelectorAll("[data-profile-tab]").forEach(tab => tab.classList.toggle("active", tab === button));
+    await loadProfileTab(supabase, stories, button.dataset.profileTab);
+  }));
   document.querySelector("#close-profile").addEventListener("click", () => activatePage("home"));
   document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { let avatarUrl=form.elements.avatarUrl.value; if(form.elements.avatarFile.files[0]) avatarUrl=await media.uploadImage(form.elements.avatarFile.files[0],"avatars"); await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl}); form.elements.avatarFile.value=""; showHomeNotice("Profile saved."); await loadMyProfile(profiles); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
   document.querySelector("#story-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { const file=form.elements.imageFile.files[0]; const imageUrl=await media.uploadImage(file,"stories"); await stories.createStory({imageUrl,caption:form.elements.caption.value}); form.reset(); showHomeNotice("Your story is live for 24 hours."); await loadStories(stories); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
@@ -286,7 +290,47 @@ async function loadPosts(feed,content,savedOnly=false,followingOnly=false) {
 }
 async function loadMyProfile(profiles) {
   const summary=document.querySelector("#profile-summary"), form=document.querySelector("#profile-form");
-  try { const p=await profiles.getMyProfile(); summary.innerHTML=`<div class="profile-cover" aria-hidden="true"><span>FRIENDLY MEMBER</span></div><div class="profile-identity"><div class="profile-avatar">${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" alt="Profile photo">` : initials(p.username)}</div><div class="profile-name"><b>@${escapeHtml(p.username)}</b><small>${escapeHtml(p.bio || "A member of the Friendly community")}</small></div></div><div class="profile-stats"><div><b>${Number(p.follower_count)||0}</b><small>Followers</small></div><div><b>${Number(p.following_count)||0}</b><small>Following</small></div></div>`; form.elements.bio.value=p.bio||""; form.elements.avatarUrl.value=p.avatar_url||""; } catch(error){summary.textContent=error.message;}
+  try {
+    const p=await profiles.getMyProfile();
+    summary.innerHTML=`<div class="profile-cover" aria-hidden="true"><span>✦ FRIENDLY MEMBER</span><b>Be Happy · Be Friendly</b></div><div class="profile-identity"><div class="profile-avatar">${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" alt="Profile photo">` : initials(p.username)}</div><div class="profile-name"><b>@${escapeHtml(p.username)}</b><small>${escapeHtml(p.bio || "A member of the Friendly community")}</small></div></div><div class="profile-stats"><div><b>${Number(p.follower_count)||0}</b><small>Followers</small></div><div><b>${Number(p.following_count)||0}</b><small>Following</small></div></div>`;
+    form.elements.bio.value=p.bio||""; form.elements.avatarUrl.value=p.avatar_url||"";
+  } catch(error){summary.textContent=error.message;}
+}
+async function loadProfileTab(supabase, stories, tab) {
+  const target=document.querySelector("#profile-content");
+  if(!target)return;
+  target.innerHTML='<p class="people-empty">Loading…</p>';
+  try {
+    const {data:{user},error:authError}=await supabase.auth.getUser();
+    if(authError)throw authError;
+    if(!user)throw new Error("Please sign in first.");
+    if(tab==="stories") {
+      const rows=(await stories.listActive()).filter(row=>row.is_mine);
+      target.innerHTML=rows.length?'<div class="profile-story-grid">'+rows.map(row=>`<article class="profile-story-card"><img src="${escapeHtml(row.image_url)}" alt="Your story" loading="lazy"><div><b>${escapeHtml(row.caption||"Friendly moment")}</b><small>Expires ${new Date(row.expires_at).toLocaleString()}</small></div></article>`).join("")+'</div>':'<p class="people-empty">You have no active stories.</p>';
+      return;
+    }
+    let postIds=null;
+    if(tab==="saved") {
+      const {data:saved,error}=await supabase.from("saved_posts").select("post_id").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
+      if(error)throw error;
+      postIds=(saved||[]).map(row=>row.post_id);
+      if(!postIds.length){target.innerHTML='<p class="people-empty">No saved posts yet.</p>';return;}
+    }
+    let query=supabase.from("posts").select("id,user_id,caption,image_url,created_at");
+    query=tab==="posts"?query.eq("user_id",user.id):query.in("id",postIds);
+    const {data:posts,error:postError}=await query.order("created_at",{ascending:false}).limit(60);
+    if(postError)throw postError;
+    const rows=posts||[];
+    if(!rows.length){target.innerHTML='<p class="people-empty">No posts to show yet.</p>';return;}
+    const ids=[...new Set(rows.map(row=>row.user_id))];
+    const {data:profiles,error:profileError}=await supabase.from("profiles").select("id,username,avatar_url").in("id",ids);
+    if(profileError)throw profileError;
+    const byId=new Map((profiles||[]).map(profile=>[profile.id,profile]));
+    target.innerHTML=rows.map(post=>{
+      const author=byId.get(post.user_id);
+      return `<article class="profile-post-card"><div class="profile-post-author"><span class="profile-post-avatar">${author?.avatar_url?`<img src="${escapeHtml(author.avatar_url)}" alt="">`:initials(author?.username)}</span><div><b>@${escapeHtml(author?.username||"Member")}</b><small>${new Date(post.created_at).toLocaleString()}</small></div></div>${post.caption?`<p>${escapeHtml(post.caption)}</p>`:""}${post.image_url?`<img class="profile-post-image" src="${escapeHtml(post.image_url)}" alt="Post photo" loading="lazy">`:""}</article>`;
+    }).join("");
+  } catch(error) { target.innerHTML=`<p class="people-empty error">${escapeHtml(error.message)}</p>`; }
 }
 async function loadStories(stories) {
   const target=document.querySelector("#stories-list"); if(!target)return;
