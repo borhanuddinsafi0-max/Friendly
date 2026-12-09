@@ -348,7 +348,7 @@ function openStory(story){const viewer=document.querySelector("#story-viewer");i
 function closeStory(){const viewer=document.querySelector("#story-viewer");if(!viewer)return;viewer.hidden=true;viewer.querySelector("#story-viewer-image").removeAttribute("src");document.body.classList.remove("story-viewing");}
 async function start() {
   let supabase;
-  try { supabase = getSupabase(); window.friendlySupabase = supabase; }
+  try { supabase = await getSupabase(); window.friendlySupabase = supabase; }
   catch (error) { root.innerHTML = `<main class="center"><section class="auth-card"><h2>Friendly setup needed</h2><p>${escapeHtml(error.message)}</p></section></main>`; return; }
   const feed = createFeedModule(supabase);
   const follows = createFollowModule(supabase);
