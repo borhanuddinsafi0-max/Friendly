@@ -216,7 +216,6 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
     } catch (error) { results.innerHTML = `<p class="people-empty error">${escapeHtml(error.message)}</p>`; }
     finally { button.disabled = false; }
   });
-  document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget,button=form.querySelector("button");button.disabled=true;try{let avatarUrl=form.elements.avatarUrl.value;if(form.elements.avatarFile.files[0])avatarUrl=await media.uploadImage(form.elements.avatarFile.files[0],"avatars");await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl});form.elements.avatarFile.value="";showHomeNotice("Profile saved.");await loadMyProfile(profiles);}catch(error){showHomeNotice(error.message,true);}finally{button.disabled=false;} });
   document.querySelector("#post-form").addEventListener("submit", async event => {
     event.preventDefault();
     const postForm=event.currentTarget;
