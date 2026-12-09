@@ -1,9 +1,15 @@
 export function createFeedModule(supabase) {
-  async function listPosts({ limit = 30 } = {}) {
+  async function listPosts({ limit = 30, followingOnly = false } = {}) {
     const { data: { user } } = await supabase.auth.getUser();
-    const { data: posts, error } = await supabase.from("posts")
-      .select("id, user_id, caption, image_url, created_at")
-      .eq("visibility", "public").order("created_at", { ascending: false }).limit(limit);
+    if (!user) throw new Error("Please sign in first.");
+    let query = supabase.from("posts").select("id, user_id, caption, image_url, created_at").eq("visibility", "public");
+    if (followingOnly) {
+      const { data: edges, error: followError } = await supabase.from("follows").select("following_id").eq("follower_id", user.id);
+      if (followError) throw followError;
+      const followedIds = [...new Set([user.id, ...(edges || []).map(edge => edge.following_id)])];
+      query = query.in("user_id", followedIds);
+    }
+    const { data: posts, error } = await query.order("created_at", { ascending: false }).limit(limit);
     if (error) throw error;
     const rows = posts ?? [];
     if (!rows.length) return [];
