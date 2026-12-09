@@ -115,7 +115,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
           <section class="chat-room"><div class="chat-room-heading"><b id="chat-title">Public Community Chat</b><small>Be kind and keep it friendly.</small></div><div id="chat-messages" class="chat-messages"></div><form id="chat-send-form" class="chat-send-form"><input name="content" maxlength="2000" placeholder="Write a message…" required><button class="primary-btn compact" type="submit">Send</button></form><p id="chat-notice" class="notice"></p></section></div>
         </section>
         <section class="composer panel"><div class="composer-top"><div class="avatar">B</div><div><b>Share a moment</b><small>Something lovely to share?</small></div></div><form id="post-form"><textarea name="caption" maxlength="1200" rows="2" placeholder="What's happening in your world?"></textarea><div class="composer-bottom"><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a photo (max 8 MB)"/><button class="primary-btn compact" type="submit">Share ♡</button></div></form><p id="home-notice" class="notice"></p></section>
-        <div class="feed-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h2 id="feed-title">Latest moments</h2></div><div><button class="soft-btn" id="show-saved">Saved</button> <button class="soft-btn" id="refresh">↻ Refresh</button></div></div>
+        <div class="feed-heading feed-toolbar"><div><p class="eyebrow">YOUR COMMUNITY</p><h2 id="feed-title">Latest moments</h2><p class="feed-subtitle">Fresh updates from the Friendly community.</p></div><button class="soft-btn" id="refresh" type="button" aria-label="Refresh feed">↻ Refresh</button></div><div class="feed-tabs" role="tablist" aria-label="Feed type"><button type="button" role="tab" aria-selected="true" class="active" data-feed-mode="all">For You</button><button type="button" role="tab" aria-selected="false" data-feed-mode="following">Following</button><button type="button" role="tab" aria-selected="false" data-feed-mode="saved">Saved</button></div>
         <section id="feed" class="feed"><div class="loading-card panel">Loading your feed…</div></section>
       </section>
       <aside class="right-panel"><div class="mini-card"><p class="eyebrow">A LITTLE REMINDER</p><h3>Be kind.<br>Stay Friendly. <span>✿</span></h3><p>Every connection starts with a hello.</p></div><div class="mini-card feature-card"><p class="eyebrow">FRIENDLY PROMISE</p><h3>Your space,<br>your people.</h3><p>More ways to connect are being built step by step.</p></div><div class="side-credit">Developer By Borhan · <a href="/admin.html">Friendly Control</a></div></aside>
@@ -123,6 +123,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
     <nav class="bottom-nav" aria-label="Main navigation">${navItem("home","Home",true)}${navItem("chat","Chat")}${navItem("create","Create")}${navItem("games","Games")}${navItem("profile","Profile")}</nav>
   </div>`;
   let showingSaved=false;
+  let showingFollowing=false;
   const chatPanel=document.querySelector("#chat-panel");
   const gamesPanel=document.querySelector("#games-panel");
   const gamesRoot=document.querySelector("#games-root");
@@ -165,7 +166,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
   document.querySelector("#chat-send-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{await chat.sendMessage(activeChatId,f.elements.content.value);f.reset();await refreshChat();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#signout").addEventListener("click", async () => { const { error } = await supabase.auth.signOut(); if (error) showHomeNotice(error.message, true); });
   document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed,content,showingSaved));
-  document.querySelector("#show-saved").addEventListener("click",async()=>{showingSaved=!showingSaved;document.querySelector("#feed-title").textContent=showingSaved?"Saved moments":"Latest moments";document.querySelector("#show-saved").textContent=showingSaved?"All posts":"Saved";await loadPosts(feed,content,showingSaved);});
+  document.querySelectorAll("[data-feed-mode]").forEach(button=>button.addEventListener("click",async()=>{const mode=button.dataset.feedMode;showingSaved=mode==="saved";showingFollowing=mode==="following";document.querySelectorAll("[data-feed-mode]").forEach(tab=>{const active=tab===button;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));});document.querySelector("#feed-title").textContent=showingSaved?"Saved moments":showingFollowing?"Following":"Latest moments";document.querySelector(".feed-subtitle").textContent=showingSaved?"Posts you saved for later.":showingFollowing?"Updates from people you follow.":"Fresh updates from the Friendly community.";await loadPosts(feed,content,showingSaved,showingFollowing);}));
   document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",async()=>{
     const page=button.dataset.page;
     activatePage(page);
@@ -242,17 +243,17 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
 function showHomeNotice(message, isError = false) {
   const node = document.querySelector("#home-notice"); if (node) { node.textContent = message; node.dataset.error = String(isError); }
 }
-async function loadPosts(feed,content,savedOnly=false) {
+async function loadPosts(feed,content,savedOnly=false,followingOnly=false) {
   const target = document.querySelector("#feed"); if (!target) return;
   target.innerHTML = '<div class="loading-card panel">Loading your feed…</div>';
   try {
-    const posts = await feed.listPosts();
+    const posts = await feed.listPosts({followingOnly});
     const saved = content ? await content.savedIds(posts.map(p=>p.id)) : new Set();
     const visiblePosts = savedOnly ? posts.filter(post=>saved.has(post.id)) : posts;
     target.innerHTML = visiblePosts.length ? visiblePosts.map(post => `<article class="post panel" data-post="${post.id}">
-      <div class="post-author"><div class="avatar">${initials(post.profiles?.username)}</div><div><strong>${escapeHtml(post.profiles?.username || "Friendly member")}</strong><small>${new Date(post.created_at).toLocaleString()}</small></div><button class="more-btn" aria-label="More">•••</button></div>
+      <header class="post-author"><div class="post-avatar">${post.profiles?.avatar_url ? `<img src="${escapeHtml(post.profiles.avatar_url)}" alt="">` : initials(post.profiles?.username)}</div><div class="post-author-meta"><strong>@${escapeHtml(post.profiles?.username || "friendly_member")}</strong><small>${new Date(post.created_at).toLocaleString()}</small></div><span class="post-community-tag">FRIENDLY</span></header>
       ${post.caption ? `<p class="post-caption">${escapeHtml(post.caption)}</p>` : ""}
-      ${post.image_url ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Community post" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      ${post.image_url ? `<div class="post-media-frame"><img class="post-image" src="${escapeHtml(post.image_url)}" alt="Community post" loading="lazy" referrerpolicy="no-referrer"></div>` : ""}
       <div class="post-actions"><button class="like-btn ${post.liked_by_me ? "liked" : ""}" data-like="${post.id}">${post.liked_by_me ? "♥" : "♡"} <span>${post.liked_by_me ? "Liked" : "Like"}</span></button><button class="soft-btn save-post ${saved.has(post.id)?"saved":""}" data-save-post="${post.id}">${saved.has(post.id)?"Saved":"Save"}</button><button class="soft-btn" data-report-post="${post.id}">Report</button><span class="post-counts">${post.like_count} likes · ${post.comment_count} comments</span></div>
       <section class="comments-area"><div class="comment-list" id="comments-${post.id}"><small>Loading comments…</small></div>
       <form class="comment-form" data-comment-form="${post.id}"><input name="body" maxlength="800" required placeholder="Write a kind comment…"><button type="submit" aria-label="Send comment">➤</button></form></section>
