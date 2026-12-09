@@ -96,7 +96,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
   <div class="app-shell">
     <header class="app-top"><a class="wordmark" href="/">friendly<span>✦</span></a><div class="top-actions"><button class="round-action" id="search-btn" aria-label="Search">⌕</button><button class="round-action notification" id="notifications-btn" aria-label="Notifications">♡<i></i><span id="notification-count"></span></button><button class="user-chip" id="profile-chip"><span class="avatar">B</span><b>My space</b></button></div></header>
     <main class="home-layout">
-      <aside class="side-panel"><div class="side-welcome"><div class="side-avatar">f</div><h3>Hello, Friend!</h3><p>Your little corner of the world.</p></div><nav class="side-nav"><button class="selected">⌂ <span>Home</span></button><button data-soon="Chat">▣ <span>Chat</span></button><button data-soon="Stories">◉ <span>Stories</span></button><button data-soon="Games">♧ <span>Games</span></button><button data-soon="Profile">♙ <span>Profile</span></button></nav><button id="signout" class="logout-btn">↪ Sign out</button></aside>
+      <aside class="side-panel"><div class="side-welcome"><div class="side-avatar">f</div><h3>Hello, Friend!</h3><p>Your little corner of the world.</p></div><nav class="side-nav" aria-label="Main navigation"><button data-page="home" class="selected">⌂ <span>Home</span></button><button data-page="discover">⌕ <span>Discover</span></button><button data-page="stories">◉ <span>Stories</span></button><button data-page="chat">▣ <span>Messages</span></button><button data-page="games">♧ <span>Games</span></button><button data-page="profile">♙ <span>Profile</span></button></nav><button id="signout" class="logout-btn">↪ Sign out</button></aside>
       <section class="feed-column">
         <div class="welcome-banner"><div><p class="eyebrow">A FRESH LITTLE START</p><h1>Good things happen<br>when we connect <span>♡</span></h1><p>Share a moment with your Friendly community.</p></div><div class="banner-heart">♡</div></div>
         <section id="profile-panel" class="profile-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">YOUR FRIENDLY SPACE</p><h2>My Profile</h2></div><button class="soft-btn" id="close-profile" type="button">Close</button></div><div id="profile-summary" class="profile-summary">Loading profile…</div><form id="profile-form" class="profile-form"><label>Bio <textarea name="bio" maxlength="160" rows="3" placeholder="A little about you…"></textarea></label><label>Avatar photo HTTPS link <input name="avatarUrl" type="url" placeholder="https://… (optional)"><input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload profile photo"></label><button class="primary-btn compact" type="submit">Save Profile</button></form></section>
@@ -119,17 +119,35 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
       </section>
       <aside class="right-panel"><div class="mini-card"><p class="eyebrow">A LITTLE REMINDER</p><h3>Be kind.<br>Stay Friendly. <span>✿</span></h3><p>Every connection starts with a hello.</p></div><div class="mini-card feature-card"><p class="eyebrow">FRIENDLY PROMISE</p><h3>Your space,<br>your people.</h3><p>More ways to connect are being built step by step.</p></div><div class="side-credit">Developer By Borhan · <a href="/admin.html">Friendly Control</a></div></aside>
     </main>
-    <nav class="bottom-nav"><button class="active">⌂<small>Home</small></button><button data-soon="Chat">▣<small>Chat</small></button><button data-soon="Create">＋<small>Create</small></button><button data-soon="Games">♧<small>Games</small></button><button data-soon="Profile">♙<small>Profile</small></button></nav>
+    <nav class="bottom-nav" aria-label="Main navigation"><button data-page="home" class="selected">⌂<small>Home</small></button><button data-page="discover">⌕<small>Explore</small></button><button data-page="create">＋<small>Create</small></button><button data-page="chat">▣<small>Chat</small></button><button data-page="profile">♙<small>Profile</small></button></nav>
   </div>`;
   let showingSaved=false;
   const chatPanel=document.querySelector("#chat-panel");
   const gamesPanel=document.querySelector("#games-panel");
   const gamesRoot=document.querySelector("#games-root");
   const notificationsPanel=document.querySelector("#notifications-panel");
-  async function openGames(){gamesPanel.hidden=false;games.render(gamesRoot);}
-  document.querySelector("#close-games").addEventListener("click",()=>gamesPanel.hidden=true);
-  document.querySelector("#notifications-btn").addEventListener("click",async()=>{notificationsPanel.hidden=!notificationsPanel.hidden;if(!notificationsPanel.hidden)await loadNotifications();});
-  document.querySelector("#close-notifications").addEventListener("click",()=>notificationsPanel.hidden=true);
+  const pageSections={
+    home:[".welcome-banner","#stories-panel",".composer",".feed-heading","#feed"],
+    discover:["#people-panel"],
+    stories:["#stories-panel"],
+    chat:["#chat-panel"],
+    create:[".composer"],
+    games:["#games-panel"],
+    profile:["#profile-panel"],
+    notifications:["#notifications-panel"]
+  };
+  const allPageSections=Object.values(pageSections).flat().filter((value,index,array)=>array.indexOf(value)===index);
+  function activatePage(page){
+    allPageSections.forEach(selector=>{const node=document.querySelector(selector);if(node)node.hidden=true;});
+    (pageSections[page]||pageSections.home).forEach(selector=>{const node=document.querySelector(selector);if(node)node.hidden=false;});
+    document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("selected",button.dataset.page===page));
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  activatePage("home");
+  async function openGames(){activatePage("games");games.render(gamesRoot);}
+  document.querySelector("#close-games").addEventListener("click",()=>activatePage("home"));
+  document.querySelector("#notifications-btn").addEventListener("click",async()=>{activatePage("notifications");await loadNotifications();});
+  document.querySelector("#close-notifications").addEventListener("click",()=>activatePage("home"));
   document.querySelector("#mark-all-read").addEventListener("click",async()=>{try{await notifications.markAllRead();await loadNotifications();}catch(e){showHomeNotice(e.message,true);}});
   async function loadNotifications(){const box=document.querySelector("#notifications-list");box.innerHTML='<p class="people-empty">Loading…</p>';try{const rows=await notifications.list();box.innerHTML=rows.length?rows.map(n=>`<article class="notification-row ${n.is_read?"read":""}"><b>${escapeHtml(n.actor?.username||"Friendly")}</b> ${escapeHtml(n.body)}<small>${new Date(n.created_at).toLocaleString()}</small></article>`).join(""):'<p class="people-empty">You are all caught up. ♡</p>';await updateNotificationCount();}catch(e){box.textContent=e.message;}}
   async function updateNotificationCount(){try{const count=await notifications.unreadCount();document.querySelector("#notification-count").textContent=count?String(count):"";}catch{}}
@@ -137,31 +155,38 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
   let activeChatId="00000000-0000-0000-0000-000000000001";
   let chatSubscription=null;
   const chatNotice=(message,isError=false)=>{const n=document.querySelector("#chat-notice");if(n){n.textContent=message;n.dataset.error=String(isError);}};
-  async function refreshChat(){const box=document.querySelector("#chat-messages");try{const rows=await chat.listMessages(activeChatId);box.innerHTML=rows.length?rows.map(m=>'<article class="chat-message '+(m.is_mine?"mine":"")+'"><b>'+escapeHtml(m.username)+'</b><p>'+escapeHtml(m.content)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small></article>').join(""):'<p class="people-empty">No messages yet. Say hello! ♡</p>';box.scrollTop=box.scrollHeight;}catch(e){box.textContent=e.message;}}
+  async function refreshChat(){const box=document.querySelector("#chat-messages");try{const rows=await chat.listMessages(activeChatId);box.innerHTML=rows.length?rows.map(m=>'<article class="chat-message '+(m.is_mine?"mine":"")+'" data-message-id="'+m.id+'"><b>'+escapeHtml(m.username)+'</b><p>'+escapeHtml(m.content)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small>'+(m.is_mine?'<button type="button" class="chat-delete-btn" data-delete-message="'+m.id+'" aria-label="Delete your message">Delete</button>':'')+'</article>').join(''):'<p class="people-empty">No messages yet. Say hello! ♡</p>';box.querySelectorAll("[data-delete-message]").forEach(button=>button.addEventListener("click",async()=>{if(!window.confirm("Delete this message?"))return;button.disabled=true;try{await chat.deleteMessage(button.dataset.deleteMessage);await refreshChat();}catch(error){chatNotice(error.message,true);button.disabled=false;}}));box.scrollTop=box.scrollHeight;}catch(e){box.textContent=e.message;}}
   async function loadChatList(){const box=document.querySelector("#chat-list");try{const rows=await chat.listPrivateChats();box.innerHTML=rows.length?rows.map(c=>'<button type="button" class="chat-list-item" data-chat-id="'+c.id+'" data-chat-title="'+escapeHtml(c.title||"Private chat")+'"><b>'+escapeHtml(c.title||"Private chat")+'</b><small>Private chat</small></button>').join(""):'<p class="people-empty">Your private chats will appear here.</p>';box.querySelectorAll("[data-chat-id]").forEach(btn=>btn.addEventListener("click",()=>openChat(btn.dataset.chatId,btn.dataset.chatTitle)));}catch(e){box.innerHTML='<p class="people-empty error">'+escapeHtml(e.message)+'</p>';}}
-  async function openChat(id="00000000-0000-0000-0000-000000000001",title="Public Community Chat"){activeChatId=id;chatPanel.hidden=false;document.querySelector("#chat-title").textContent=title;await refreshChat();await loadChatList();if(chatSubscription)await supabase.removeChannel(chatSubscription);chatSubscription=supabase.channel("friendly-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"chat_id=eq."+id},()=>void refreshChat()).subscribe();}
-  document.querySelector("#close-chat").addEventListener("click",async()=>{chatPanel.hidden=true;if(chatSubscription){await supabase.removeChannel(chatSubscription);chatSubscription=null;}});
+  async function openChat(id="00000000-0000-0000-0000-000000000001",title="Public Community Chat"){activatePage("chat");activeChatId=id;document.querySelector("#chat-title").textContent=title;await refreshChat();await loadChatList();if(chatSubscription)await supabase.removeChannel(chatSubscription);chatSubscription=supabase.channel("friendly-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"chat_id=eq."+id},()=>void refreshChat()).subscribe();}
+  document.querySelector("#close-chat").addEventListener("click",async()=>{if(chatSubscription){await supabase.removeChannel(chatSubscription);chatSubscription=null;}activatePage("home");});
   document.querySelector("#open-public-chat").addEventListener("click",()=>openChat());
-  document.querySelectorAll('[data-soon="Chat"]').forEach(b=>b.addEventListener("click",()=>openChat()));
   document.querySelector("#new-dm-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{const c=await chat.openDirectChat(f.elements.username.value);await openChat(c.id,c.title);f.reset();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#chat-send-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{await chat.sendMessage(activeChatId,f.elements.content.value);f.reset();await refreshChat();}catch(err){chatNotice(err.message,true);}finally{b.disabled=false;}});
   document.querySelector("#signout").addEventListener("click", async () => { const { error } = await supabase.auth.signOut(); if (error) showHomeNotice(error.message, true); });
   document.querySelector("#refresh").addEventListener("click", () => loadPosts(feed,content,showingSaved));
   document.querySelector("#show-saved").addEventListener("click",async()=>{showingSaved=!showingSaved;document.querySelector("#feed-title").textContent=showingSaved?"Saved moments":"Latest moments";document.querySelector("#show-saved").textContent=showingSaved?"All posts":"Saved";await loadPosts(feed,content,showingSaved);});
-  document.querySelectorAll("[data-soon]").forEach(button => { if (button.dataset.soon === "Games") button.addEventListener("click", () => openGames()); else if (button.dataset.soon === "Profile") button.addEventListener("click", async () => { profilePanel.hidden=false; await loadMyProfile(profiles); }); else if (button.dataset.soon === "Create") button.addEventListener("click", () => document.querySelector("#post-form").scrollIntoView({behavior:"smooth",block:"center"})); else if (button.dataset.soon === "Stories") button.addEventListener("click", () => document.querySelector("#stories-panel").scrollIntoView({behavior:"smooth",block:"center"})); });
+  document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",async()=>{
+    const page=button.dataset.page;
+    activatePage(page);
+    if(page==="chat") await openChat();
+    if(page==="games") games.render(gamesRoot);
+    if(page==="profile") await loadMyProfile(profiles);
+    if(page==="discover") document.querySelector("#people-search input")?.focus();
+    if(page==="stories") await loadStories(stories);
+  }));
   const profilePanel = document.querySelector("#profile-panel");
-  document.querySelector("#profile-chip").addEventListener("click", async () => { profilePanel.hidden = !profilePanel.hidden; if (!profilePanel.hidden) await loadMyProfile(profiles); });
-  document.querySelector("#close-profile").addEventListener("click", () => { profilePanel.hidden = true; });
+  document.querySelector("#profile-chip").addEventListener("click", async () => { activatePage("profile"); await loadMyProfile(profiles); });
+  document.querySelector("#close-profile").addEventListener("click", () => activatePage("home"));
   document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { let avatarUrl=form.elements.avatarUrl.value; if(form.elements.avatarFile.files[0]) avatarUrl=await media.uploadImage(form.elements.avatarFile.files[0],"avatars"); await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl}); form.elements.avatarFile.value=""; showHomeNotice("Profile saved."); await loadMyProfile(profiles); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
   document.querySelector("#story-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget, button=form.querySelector("button"); button.disabled=true; try { const file=form.elements.imageFile.files[0]; const imageUrl=await media.uploadImage(file,"stories"); await stories.createStory({imageUrl,caption:form.elements.caption.value}); form.reset(); showHomeNotice("Your story is live for 24 hours."); await loadStories(stories); } catch(error){showHomeNotice(error.message,true);} finally{button.disabled=false;} });
   document.querySelector("#refresh-stories").addEventListener("click", () => loadStories(stories));
   loadStories(stories);
   const peoplePanel = document.querySelector("#people-panel");
   document.querySelector("#search-btn").addEventListener("click", () => {
-    peoplePanel.hidden = !peoplePanel.hidden;
-    if (!peoplePanel.hidden) document.querySelector('#people-search input').focus();
+    activatePage("discover");
+    document.querySelector("#people-search input")?.focus();
   });
-  document.querySelector("#close-people").addEventListener("click", () => { peoplePanel.hidden = true; });
+  document.querySelector("#close-people").addEventListener("click", () => activatePage("home"));
   document.querySelector("#people-search").addEventListener("submit", async event => {
     event.preventDefault();
     const form = event.currentTarget, query = form.elements.query.value.trim();
@@ -191,12 +216,25 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
     } catch (error) { results.innerHTML = `<p class="people-empty error">${escapeHtml(error.message)}</p>`; }
     finally { button.disabled = false; }
   });
-  document.querySelector("#profile-form").addEventListener("submit", async event => { event.preventDefault(); const form=event.currentTarget,button=form.querySelector("button");button.disabled=true;try{let avatarUrl=form.elements.avatarUrl.value;if(form.elements.avatarFile.files[0])avatarUrl=await media.uploadImage(form.elements.avatarFile.files[0],"avatars");await profiles.updateMyProfile({bio:form.elements.bio.value,avatarUrl});form.elements.avatarFile.value="";showHomeNotice("Profile saved.");await loadMyProfile(profiles);}catch(error){showHomeNotice(error.message,true);}finally{button.disabled=false;} });
   document.querySelector("#post-form").addEventListener("submit", async event => {
-    event.preventDefault(); const form = new FormData(event.currentTarget); const button = event.currentTarget.querySelector("button");
-    button.disabled = true;
-    try { const file=event.currentTarget.elements.imageFile.files[0]; const imageUrl=file?await media.uploadImage(file,"posts"):""; await feed.createPost({ caption: form.get("caption"), imageUrl }); event.currentTarget.reset(); showHomeNotice("Your post is live! ♡"); await loadPosts(feed,content,showingSaved); }
-    catch (error) { showHomeNotice(error.message, true); } finally { button.disabled = false; }
+    event.preventDefault();
+    const postForm=event.currentTarget;
+    const formData=new FormData(postForm);
+    const button=postForm.querySelector("button");
+    button.disabled=true;
+    try {
+      const file=postForm.elements.imageFile.files[0];
+      const imageUrl=file?await media.uploadImage(file,"posts"):"";
+      await feed.createPost({caption:formData.get("caption"),imageUrl});
+      postForm.reset();
+      showHomeNotice("Your post is live! ♡");
+      activatePage("home");
+      await loadPosts(feed,content,showingSaved);
+    } catch(error) {
+      showHomeNotice(error.message,true);
+    } finally {
+      button.disabled=false;
+    }
   });
   loadPosts(feed,content);
 }
