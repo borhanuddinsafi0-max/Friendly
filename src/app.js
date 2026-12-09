@@ -360,7 +360,11 @@ async function start() {
   const notifications = createNotificationsModule(supabase);
   const content = createContentModule(supabase);
   const render = async session => session ? homeScreen(supabase, feed, follows, profiles, stories, chat, media, games, notifications, content) : authScreen();
-  const { data: { session }, error } = await supabase.auth.getSession();
+  const sessionCheck = supabase.auth.getSession();
+  const startupTimeout = new Promise((_, reject) => {
+    setTimeout(() => reject(new Error("Friendly startup timed out while connecting to Supabase. Check your connection and reload.")), 15000);
+  });
+  const { data: { session }, error } = await Promise.race([sessionCheck, startupTimeout]);
   if (error) { authScreen(); notice(error.message, true); return; }
   await render(session);
   supabase.auth.onAuthStateChange((_event, nextSession) => { void render(nextSession); });

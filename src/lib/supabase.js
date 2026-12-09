@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../config.js";
 
 export function getSupabase() {
