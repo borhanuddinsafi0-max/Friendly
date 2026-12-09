@@ -52,3 +52,46 @@
 @media(prefers-reduced-motion:no-preference){.panel,.mini-card,.side-welcome,.story-card{transition:transform .2s,border-color .2s,box-shadow .2s}.panel:hover,.mini-card:hover{border-color:#4a58a4;box-shadow:0 16px 40px #02051c77}.story-card:hover{transform:translateY(-3px)}}
 
 .admin-wrap{width:min(1120px,calc(100% - 32px));margin:28px auto}.admin-head{height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid #303979}.admin-head>span{font-size:11px;letter-spacing:.18em;color:#9faee8;font-weight:800}.admin-hero{padding:34px 0 22px}.admin-hero h1{font:800 clamp(30px,5vw,46px) Manrope;margin:0 0 8px}.admin-hero>p:last-child{color:var(--muted);font-size:13px}.admin-root{padding:22px;min-height:220px}.admin-root h2,.admin-root h3{font-family:Manrope}.admin-root table{width:100%;border-collapse:collapse}.admin-root th,.admin-root td{padding:11px;text-align:left;border-bottom:1px solid var(--line);font-size:12px}.admin-root input,.admin-root textarea,.admin-root select{max-width:100%;background:#090f30;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px}
+
+
+/* Reference-led component system: layout, hierarchy and responsive behavior */
+.ui-icon{display:block;flex:none}
+.friendly-mark{position:relative;display:inline-grid;place-items:center;width:88px;height:88px;border-radius:28px;background:linear-gradient(145deg,#18d8f4 0%,#6259ff 54%,#ed43b8 100%);box-shadow:0 18px 55px #5145ff66,inset 0 1px 0 #ffffff77;transform:rotate(-7deg)}
+.friendly-mark>span{font:900 68px/1 Manrope,sans-serif;color:#fff;letter-spacing:-8px;transform:rotate(7deg) translateX(-3px);text-shadow:0 5px 18px #13184d55}
+.friendly-mark i{position:absolute;right:-10px;top:-11px;font-style:normal;font-size:24px;color:#ffe27a;text-shadow:0 2px 12px #ffcf5c88}
+.friendly-mark.hero{width:112px;height:112px;border-radius:34px;margin-bottom:28px}
+.friendly-mark.hero>span{font-size:88px}
+.auth-feature-grid{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:34px 0 155px;max-width:440px}
+.auth-feature-grid>div{min-height:88px;padding:13px;border:1px solid #8296ff35;border-radius:15px;background:linear-gradient(145deg,#ffffff12,#ffffff05);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:5px}
+.auth-feature-grid>div>span{font-size:9px;letter-spacing:.16em;color:#76e9ff;font-weight:800}
+.auth-feature-grid b{font:700 12px Manrope;color:#fff}
+.auth-feature-grid small{font-size:10px;line-height:1.4;color:#bdc9f2}
+.side-nav button{min-height:45px;font-weight:600;font-size:12px}
+.side-nav button .ui-icon{width:18px;height:18px;opacity:.9}
+.bottom-nav button{font-size:0;gap:4px}
+.bottom-nav button .ui-icon{width:20px;height:20px}
+.bottom-nav button span{font-size:9px;line-height:1.2}
+.logout-btn{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:700}
+.logout-btn .ui-icon{width:16px;height:16px}
+.round-action{display:grid;place-items:center}
+.round-action .ui-icon{width:19px;height:19px}
+.auth-art{isolation:isolate}
+.auth-art:before,.auth-art:after{pointer-events:none}
+.auth-card{backdrop-filter:blur(18px)}
+.input-wrap{min-height:52px}
+.field>span{font-size:12px;letter-spacing:.01em}
+.primary-btn{min-height:48px;letter-spacing:.01em}
+.panel{overflow:hidden}
+.people-heading{padding-bottom:12px;border-bottom:1px solid #ffffff10}
+.post{overflow:hidden}
+.post-image{display:block;max-height:560px;object-fit:cover}
+@media(max-width:700px){
+ .friendly-mark.hero{width:68px;height:68px;border-radius:22px;margin:0 auto 18px}
+ .friendly-mark.hero>span{font-size:52px}
+ .auth-feature-grid{display:none}
+ .bottom-nav button{height:56px}
+ .side-nav button{min-height:43px}
+}
+@media(min-width:701px) and (max-width:1000px){
+ .auth-feature-grid{margin-bottom:145px}
+}
