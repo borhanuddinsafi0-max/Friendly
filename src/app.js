@@ -1,4 +1,5 @@
 import { getSupabase } from "./lib/supabase.js";
+import { icon, brandMark, navItem } from "./ui/components.js";
 import { createFeedModule } from "./modules/feed.js";
 import { createFollowModule } from "./modules/follows.js";
 import { createProfileModule } from "./modules/profile.js";
@@ -22,11 +23,11 @@ function authScreen() {
   root.innerHTML = `
   <main class="auth-wrap">
     <section class="auth-art">
-      <div class="brand-symbol">f<span>✦</span></div>
+      ${brandMark("hero")}
       <p class="eyebrow">DEVELOPER BY BORHAN</p>
       <h1>Friendly</h1><p class="tagline">Connect · Chat · Share</p>
       <div class="orb orb-one"></div><div class="orb orb-two"></div>
-      <div class="art-bottom"><span>♡</span><b>Be Happy<br>Be Friendly</b><small>A little place for your people.</small></div>
+      <div class="auth-feature-grid"><div><span>01</span><b>Social Feed</b><small>Moments from your people</small></div><div><span>02</span><b>Private & Group Chat</b><small>Conversations that matter</small></div><div><span>03</span><b>Stories & Profiles</b><small>Share your world</small></div><div><span>04</span><b>Games & Community</b><small>Make every hello fun</small></div></div><div class="art-bottom"><span>♡</span><b>Be Happy<br>Be Friendly</b><small>A little place for your people.</small></div>
       <div class="art-credit">✦ Developer By Borhan</div>
     </section>
     <section class="auth-card">
@@ -94,9 +95,9 @@ function authScreen() {
 function homeScreen(supabase, feed, follows, profiles, stories, chat, media, games, notifications, content) {
   root.innerHTML = `
   <div class="app-shell">
-    <header class="app-top"><a class="wordmark" href="/">friendly<span>✦</span></a><div class="top-actions"><button class="round-action" id="search-btn" aria-label="Search">⌕</button><button class="round-action notification" id="notifications-btn" aria-label="Notifications">♡<i></i><span id="notification-count"></span></button><button class="user-chip" id="profile-chip"><span class="avatar">B</span><b>My space</b></button></div></header>
+    <header class="app-top"><a class="wordmark" href="/">friendly<span>✦</span></a><div class="top-actions"><button class="round-action" id="search-btn" aria-label="Search">${icon("search")}</button><button class="round-action notification" id="notifications-btn" aria-label="Notifications">${icon("bell")}<i></i><span id="notification-count"></span></button><button class="user-chip" id="profile-chip"><span class="avatar">B</span><b>My space</b></button></div></header>
     <main class="home-layout">
-      <aside class="side-panel"><div class="side-welcome"><div class="side-avatar">f</div><h3>Hello, Friend!</h3><p>Your little corner of the world.</p></div><nav class="side-nav" aria-label="Main navigation"><button data-page="home" class="selected">⌂ <span>Home</span></button><button data-page="discover">⌕ <span>Discover</span></button><button data-page="stories">◉ <span>Stories</span></button><button data-page="chat">▣ <span>Messages</span></button><button data-page="games">♧ <span>Games</span></button><button data-page="profile">♙ <span>Profile</span></button></nav><button id="signout" class="logout-btn">↪ Sign out</button></aside>
+      <aside class="side-panel"><div class="side-welcome"><div class="side-avatar">f</div><h3>Hello, Friend!</h3><p>Your little corner of the world.</p></div><nav class="side-nav" aria-label="Main navigation">${navItem("home","Home",true)}${navItem("discover","Discover")}${navItem("stories","Stories")}${navItem("chat","Messages")}${navItem("games","Games")}${navItem("profile","Profile")}</nav><button id="signout" class="logout-btn">${icon("logout")}<span>Sign out</span></button></aside>
       <section class="feed-column">
         <div class="welcome-banner"><div><p class="eyebrow">A FRESH LITTLE START</p><h1>Good things happen<br>when we connect <span>♡</span></h1><p>Share a moment with your Friendly community.</p></div><div class="banner-heart">♡</div></div>
         <section id="profile-panel" class="profile-panel panel" hidden><div class="people-heading"><div><p class="eyebrow">YOUR FRIENDLY SPACE</p><h2>My Profile</h2></div><button class="soft-btn" id="close-profile" type="button">Close</button></div><div id="profile-summary" class="profile-summary">Loading profile…</div><form id="profile-form" class="profile-form"><label>Bio <textarea name="bio" maxlength="160" rows="3" placeholder="A little about you…"></textarea></label><label>Avatar photo HTTPS link <input name="avatarUrl" type="url" placeholder="https://… (optional)"><input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload profile photo"></label><button class="primary-btn compact" type="submit">Save Profile</button></form></section>
@@ -119,7 +120,7 @@ function homeScreen(supabase, feed, follows, profiles, stories, chat, media, gam
       </section>
       <aside class="right-panel"><div class="mini-card"><p class="eyebrow">A LITTLE REMINDER</p><h3>Be kind.<br>Stay Friendly. <span>✿</span></h3><p>Every connection starts with a hello.</p></div><div class="mini-card feature-card"><p class="eyebrow">FRIENDLY PROMISE</p><h3>Your space,<br>your people.</h3><p>More ways to connect are being built step by step.</p></div><div class="side-credit">Developer By Borhan · <a href="/admin.html">Friendly Control</a></div></aside>
     </main>
-    <nav class="bottom-nav" aria-label="Main navigation"><button data-page="home" class="selected">⌂<small>Home</small></button><button data-page="chat">▣<small>Chat</small></button><button data-page="create">＋<small>Create</small></button><button data-page="games">♧<small>Games</small></button><button data-page="profile">♙<small>Profile</small></button></nav>
+    <nav class="bottom-nav" aria-label="Main navigation">${navItem("home","Home",true)}${navItem("chat","Chat")}${navItem("create","Create")}${navItem("games","Games")}${navItem("profile","Profile")}</nav>
   </div>`;
   let showingSaved=false;
   const chatPanel=document.querySelector("#chat-panel");
