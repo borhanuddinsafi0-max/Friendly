@@ -311,7 +311,7 @@ async function loadProfileTab(supabase, stories, tab) {
     }
     let postIds=null;
     if(tab==="saved") {
-      const {data:saved,error}=await supabase.from("saved_posts").select("post_id").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
+      const {data:saved,error}=await supabase.from("saved_posts").select("post_id").eq("user_id",user.id).limit(60);
       if(error)throw error;
       postIds=(saved||[]).map(row=>row.post_id);
       if(!postIds.length){target.innerHTML='<p class="people-empty">No saved posts yet.</p>';return;}
