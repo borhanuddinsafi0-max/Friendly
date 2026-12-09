@@ -285,7 +285,7 @@ async function loadPosts(feed,content,savedOnly=false) {
 }
 async function loadMyProfile(profiles) {
   const summary=document.querySelector("#profile-summary"), form=document.querySelector("#profile-form");
-  try { const p=await profiles.getMyProfile(); summary.innerHTML=`<div class="profile-avatar">${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" alt="Profile photo">` : initials(p.username)}</div><div><b>@${escapeHtml(p.username)}</b><small>${p.follower_count} followers · ${p.following_count} following</small></div>`; form.elements.bio.value=p.bio||""; form.elements.avatarUrl.value=p.avatar_url||""; } catch(error){summary.textContent=error.message;}
+  try { const p=await profiles.getMyProfile(); summary.innerHTML=`<div class="profile-cover" aria-hidden="true"><span>FRIENDLY MEMBER</span></div><div class="profile-identity"><div class="profile-avatar">${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" alt="Profile photo">` : initials(p.username)}</div><div class="profile-name"><b>@${escapeHtml(p.username)}</b><small>${escapeHtml(p.bio || "A member of the Friendly community")}</small></div></div><div class="profile-stats"><div><b>${Number(p.follower_count)||0}</b><small>Followers</small></div><div><b>${Number(p.following_count)||0}</b><small>Following</small></div></div>`; form.elements.bio.value=p.bio||""; form.elements.avatarUrl.value=p.avatar_url||""; } catch(error){summary.textContent=error.message;}
 }
 async function loadStories(stories) {
   const target=document.querySelector("#stories-list"); if(!target)return; target.innerHTML=`<p class="people-empty">Loading stories…</p>`;
