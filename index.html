@@ -10,6 +10,7 @@
 </head>
 <body>
   <div id="app" aria-live="polite"><main class="boot">Friendly is getting ready…</main></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
   <script type="module">
     import("/src/app.js").catch((error) => {
       console.error("Friendly startup module failed:", error);
