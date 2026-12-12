@@ -3,7 +3,7 @@ const root=document.querySelector("#admin-root");
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let db;
 async function start(){
- db=getSupabase();
+ db=await getSupabase();
  document.querySelector("#admin-signout").addEventListener("click",async()=>{await db.auth.signOut();location.href="/";});
  const {data:{session},error:se}=await db.auth.getSession();if(se)throw se;if(!session){root.innerHTML='<h2>Admin sign-in required</h2><p>Please sign in through Friendly first, then open this dashboard.</p><a href="/">Go to Friendly</a>';return;}
  const {data:role,error}=await db.from("admin_roles").select("role").eq("user_id",session.user.id).maybeSingle();
