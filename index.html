@@ -10,16 +10,47 @@
 </head>
 <body>
   <div id="app" aria-live="polite"><main class="boot">Friendly is getting ready…</main></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
-  <script type="module">
-    import("/src/app.js").catch((error) => {
-      console.error("Friendly startup module failed:", error);
-      const root = document.querySelector("#app");
-      const message = String(error?.message || error || "Unknown module loading error");
-      if (root) root.innerHTML = '<main class="center"><section class="auth-card"><h2>Friendly could not load</h2><p id="startup-error"></p><button class="primary-btn" onclick="location.reload()">Try again</button></section></main>';
-      const detail = document.querySelector("#startup-error");
-      if (detail) detail.textContent = message;
-    });
+  <script>
+    (function () {
+      const sources = [
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0",
+        "https://unpkg.com/@supabase/supabase-js@2.89.0/dist/umd/supabase.js"
+      ];
+      let index = 0;
+
+      function showFailure() {
+        const root = document.querySelector("#app");
+        if (root) root.innerHTML = '<main class="center"><section class="auth-card"><h2>Friendly setup needed</h2><p>Supabase browser library could not load from either CDN. Check your internet connection and reload Friendly.</p><button class="primary-btn" onclick="location.reload()">Try again</button></section></main>';
+      }
+
+      function startApp() {
+        import("/src/app.js").catch((error) => {
+          console.error("Friendly startup module failed:", error);
+          const root = document.querySelector("#app");
+          const message = String(error?.message || error || "Unknown module loading error");
+          if (root) root.innerHTML = '<main class="center"><section class="auth-card"><h2>Friendly could not load</h2><p id="startup-error"></p><button class="primary-btn" onclick="location.reload()">Try again</button></section></main>';
+          const detail = document.querySelector("#startup-error");
+          if (detail) detail.textContent = message;
+        });
+      }
+
+      function loadLibrary() {
+        if (index >= sources.length) {
+          showFailure();
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = sources[index++];
+        script.onload = function () {
+          if (window.supabase && typeof window.supabase.createClient === "function") startApp();
+          else loadLibrary();
+        };
+        script.onerror = loadLibrary;
+        document.head.appendChild(script);
+      }
+
+      loadLibrary();
+    })();
   </script>
 </body>
 </html>
